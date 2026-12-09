@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS센터 근무표</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;family=Noto+Sans+KR:wght@400..800&amp;display=swap">
+<style>
+:root {
+  /* 레이아웃: 왼쪽은 주 단위 근무판(오전 = 밝은 띠, 오후 = 짙은 띠), 오른쪽은 점검·패턴·설정 레일.
+     색은 TPZ 초록 한 가지와 회색 단계만 쓴다. 고정 근무자는 자기 띠에 묻히고, 스위치만 초록으로 드러난다. */
+  --bg: #F3F5F3;
+  --card: #FFFFFF;
+  --ink: #131714;
+  --ink-2: #4E5751;
+  --ink-3: #6B746E;
+  --line: #E0E5E1;
+  --line-2: #C6CDC8;
+  --green: #009922;
+  --green-text: #007D1B;
+  --green-fill: #00861D;
+  --green-ink: #FFFFFF;
+  --green-soft: #E6F4E9;
+  --day: #ECEFEC;
+  --night: #161A17;
+  --night-ink: #EEF2EE;
+  --night-line: #2C332E;
+  --chip-day: #FFFFFF;
+  --chip-day-ink: #131714;
+  --chip-day-line: #BFC7C1;
+  --chip-night: #363D38;
+  --chip-night-ink: #F3F5F3;
+  --chip-night-line: #68726A;
+  --rest: #FAFBFA;
+  --alert: #C8321F;
+  --alert-ink: #FFFFFF;
+  --alert-soft: #FCEBE8;
+  --shadow: 0 24px 64px rgba(12, 18, 14, .28);
+  --font-display: "Pretendard Variable", Pretendard, Inter, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Pretendard Variable", Pretendard, Inter, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D100E;
+    --card: #161A17;
+    --ink: #EDF1ED;
+    --ink-2: #A7B0A9;
+    --ink-3: #869088;
+    --line: #272D29;
+    --line-2: #3A423C;
+    --green: #33C659;
+    --green-text: #4FD675;
+    --green-fill: #2AB64E;
+    --green-ink: #03190A;
+    --green-soft: #12301B;
+    --day: #2A302B;
+    --night: #070908;
+    --night-ink: #EDF1ED;
+    --night-line: #1C211D;
+    --chip-day: #4B544D;
+    --chip-day-ink: #F5F7F5;
+    --chip-day-line: #647066;
+    --chip-night: #1E2420;
+    --chip-night-ink: #E2E7E3;
+    --chip-night-line: #475049;
+    --rest: #121613;
+    --alert: #FF6A5C;
+    --alert-ink: #2A0703;
+    --alert-soft: #3A1511;
+    --shadow: 0 24px 64px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D100E;
+  --card: #161A17;
+  --ink: #EDF1ED;
+  --ink-2: #A7B0A9;
+  --ink-3: #869088;
+  --line: #272D29;
+  --line-2: #3A423C;
+  --green: #33C659;
+  --green-text: #4FD675;
+  --green-fill: #2AB64E;
+  --green-ink: #03190A;
+  --green-soft: #12301B;
+  --day: #2A302B;
+  --night: #070908;
+  --night-ink: #EDF1ED;
+  --night-line: #1C211D;
+  --chip-day: #4B544D;
+  --chip-day-ink: #F5F7F5;
+  --chip-day-line: #647066;
+  --chip-night: #1E2420;
+  --chip-night-ink: #E2E7E3;
+  --chip-night-line: #475049;
+  --rest: #121613;
+  --alert: #FF6A5C;
+  --alert-ink: #2A0703;
+  --alert-soft: #3A1511;
+  --shadow: 0 24px 64px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font-body);
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 32px) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── 머리 ── */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; }
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.pill {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--green-text);
+  border: 1px solid currentColor; border-radius: 999px; padding: 2px 10px;
+}
+h1 {
+  margin: 0;
+  font: 800 clamp(30px, 4.4vw, 44px)/1.08 var(--font-display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+h1 em { font-style: normal; color: var(--green); }
+.lede { margin: 0; color: var(--ink-2); }
+.tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.monthnav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.month {
+  font: 800 24px/1 var(--font-display); letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; min-width: 6.6em; text-align: center;
+}
+.icon-btn, .btn {
+  height: 38px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--card); cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+.icon-btn { width: 38px; font-size: 20px; line-height: 1; padding: 0 0 2px; }
+.btn { padding: 0 14px; font-size: 13.5px; font-weight: 600; }
+.icon-btn:hover, .btn:hover { border-color: var(--ink-2); }
+.btn.solid { background: var(--green-fill); border-color: var(--green-fill); color: var(--green-ink); }
+.btn.solid:hover { border-color: var(--green-fill); filter: brightness(1.07); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:hover { border-color: var(--line-2); }
+.sync { margin: 0; display: flex; align-items: center; gap: 6px; min-height: 20px; font-size: 12.5px; color: var(--ink-2); }
+.sync::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.sync.ok::before { background: var(--green); }
+.sync.err::before { background: var(--alert); }
+.sync button {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font-weight: 700; text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* ── 근무자 ── */
+.people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.person {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.role { font-size: 12.5px; color: var(--ink-2); }
+.nums {
+  margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px;
+  font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums;
+}
+.nums b { color: var(--ink); font-weight: 700; }
+
+/* ── 이름표 ── */
+.chip {
+  display: inline-flex; align-items: center; max-width: 100%;
+  padding: 4px 10px; border-radius: 14px; border: 1px solid transparent;
+  font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+}
+.chip.p-am { background: var(--chip-day); color: var(--chip-day-ink); border-color: var(--chip-day-line); }
+.chip.p-pm { background: var(--chip-night); color: var(--chip-night-ink); border-color: var(--chip-night-line); }
+.chip.p-sw { background: var(--green-fill); color: var(--green-ink); border-color: var(--green-fill); }
+.chip.ghost { background: none; border-color: transparent; color: var(--ink-2); font-weight: 500; padding: 4px 2px; gap: 6px; }
+.chip.ghost::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.chip.ghost.p-am::before { background: var(--chip-day); box-shadow: inset 0 0 0 1.5px var(--chip-day-line); }
+.chip.ghost.p-pm::before { background: var(--chip-night); box-shadow: inset 0 0 0 1.5px var(--chip-night-line); }
+.chip.ghost.p-sw::before { background: var(--green-fill); }
+.chip.ghost.leave { border: 1px dashed var(--line-2); padding: 3px 8px; color: var(--ink); }
+.chip.ghost.leave::before { display: none; }
+.t-leave { color: var(--ink); background: var(--day); border: 1px dashed var(--line-2); }
+.dctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kind { height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); padding: 0 8px; font-size: 13px; }
+.subs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sub-btn { height: 32px; font-size: 12.5px; }
+.leave-form { display: flex; flex-direction: column; gap: 10px; }
+#lv-list { display: flex; flex-direction: column; gap: 10px; }
+.lv-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lv-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.lv-day { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.2em; }
+.lv-kind { color: var(--ink-2); font-size: 13px; }
+.lv-del { margin-left: auto; }
+.dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.dot.p-am { background: var(--chip-day); box-shadow: inset 0 0 0 1.5px var(--chip-day-line); }
+.dot.p-pm { background: var(--chip-night); box-shadow: inset 0 0 0 1.5px var(--chip-night-line); }
+.dot.p-sw { background: var(--green-fill); }
+
+/* ── 근무판 ── */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 20px; align-items: start; }
+.board-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hint { margin: -4px 0 -10px; font-size: 13px; color: var(--ink-2); }
+.board { display: flex; flex-direction: column; gap: 12px; }
+.week { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.wgrid { --labw: 104px; display: grid; grid-template-columns: var(--labw) repeat(7, minmax(0, 1fr)); }
+.wgrid > * { grid-column: var(--gc); grid-row: var(--gr); min-width: 0; position: relative; }
+
+.wbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.wrange { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tgroup { display: inline-flex; align-items: center; gap: 4px; }
+.tlab { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-right: 2px; }
+.tbtn {
+  position: relative; width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid var(--line-2);
+  background: var(--card); font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color .12s;
+}
+.tbtn:hover { border-color: var(--ink-2); }
+.tbtn.on { background: var(--green-fill); border-color: var(--green-fill); color: var(--green-ink); }
+.tbtn.on.base { background: var(--green-soft); border-color: var(--green); color: var(--green-text); }
+.tbtn.wide { width: auto; padding: 0 9px; }
+.tbtn.clash::after {
+  content: ""; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--alert); box-shadow: 0 0 0 2px var(--card);
+}
+.tbtn:disabled { opacity: .35; cursor: default; }
+.tbtn:disabled:hover { border-color: var(--line-2); }
+.wsrc { font-size: 12px; color: var(--ink-3); }
+.wreset {
+  border: 0; background: none; padding: 0; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ink-2);
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.tfix { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.wstat { margin-left: auto; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.corner { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 8px 12px; }
+.ctype-l { font-size: 10.5px; font-weight: 600; color: var(--ink-3); }
+.ctype-v { font: 800 24px/1 var(--font-display); letter-spacing: -.02em; }
+.ctype-d { font-size: 14px; font-weight: 700; letter-spacing: 0; color: var(--ink-2); }
+.wk-ok { color: var(--green-text); }
+.wk-bad { color: var(--alert-ink); background: var(--alert); border-radius: 6px; padding: 2px 7px; }
+
+.lab { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 8px 8px 8px 12px; }
+.lab-name { font-size: 13.5px; font-weight: 700; }
+.lab-time { font-size: 10.5px; font-variant-numeric: tabular-nums; opacity: .72; overflow-wrap: anywhere; }
+.s-am { background: var(--day); }
+.s-pm { background: var(--night); color: var(--night-ink); }
+.s-off { background: var(--rest); }
+.lab.s-off .lab-name { color: var(--ink-2); }
+
+.dhead {
+  appearance: none; margin: 0; border: 0; border-left: 1px solid var(--line);
+  background: var(--card); text-align: left; padding: 10px 10px 9px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+}
+button.dhead { cursor: pointer; }
+button.dhead:focus-visible { outline-offset: -2px; }
+.dline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; }
+.dnum { font: 800 21px/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.dwk { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.dhead.out .dnum { font-size: 14px; font-weight: 700; color: var(--ink-3); }
+.dhead.out .dwk { color: var(--ink-3); }
+.dhead.today .dnum { background: var(--green-fill); color: var(--green-ink); border-radius: 8px; padding: 3px 7px; margin: -3px 0 -3px -3px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tags:empty { display: none; }
+.tag { font-size: 10.5px; font-weight: 700; line-height: 1.35; padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+.t-all { color: var(--green-text); background: var(--green-soft); }
+.t-adj { color: var(--ink-2); background: var(--day); }
+.t-warn { color: var(--alert-ink); background: var(--alert); }
+
+.cell {
+  display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 5px;
+  padding: 9px 6px 9px 8px; min-height: 48px;
+  border-left: 1px solid var(--cell-line, var(--line));
+}
+.cell.s-pm { --cell-line: var(--night-line); }
+.cell.out .chip { opacity: .42; }
+.can-edit .cell { cursor: pointer; }
+.gap { font-size: 11.5px; font-weight: 700; color: var(--alert-ink); background: var(--alert); border-radius: 6px; padding: 2px 7px; }
+
+.cell::after, .dhead::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--green); opacity: 0; transition: opacity .12s;
+}
+.cell.s-pm::after { background: #FFFFFF; }
+.can-edit .wgrid:has([data-d="1"]:hover) [data-d="1"]::after,
+.can-edit .wgrid:has([data-d="2"]:hover) [data-d="2"]::after,
+.can-edit .wgrid:has([data-d="3"]:hover) [data-d="3"]::after,
+.can-edit .wgrid:has([data-d="4"]:hover) [data-d="4"]::after,
+.can-edit .wgrid:has([data-d="5"]:hover) [data-d="5"]::after,
+.can-edit .wgrid:has([data-d="6"]:hover) [data-d="6"]::after,
+.can-edit .wgrid:has([data-d="7"]:hover) [data-d="7"]::after { opacity: .09; }
+
+/* ── 레일 ── */
+.rail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.panel h2 { margin: 0; font: 800 17px/1.25 var(--font-display); letter-spacing: -.01em; }
+.sub { margin: 0; font-size: 13px; color: var(--ink-2); }
+#check-body { display: flex; flex-direction: column; gap: 12px; }
+.verdict { margin: 0; font-size: 14.5px; font-weight: 700; }
+.verdict.ok { color: var(--green-text); }
+.verdict.bad { color: var(--alert); }
+.rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rules li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: 13.5px; }
+.mark { width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; line-height: 1; }
+.rules li.ok .mark { background: var(--green-soft); color: var(--green-text); }
+.rules li.bad .mark { background: var(--alert); color: var(--alert-ink); }
+.cnt { font-size: 12px; font-weight: 700; color: var(--alert); }
+.issues { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.it {
+  display: block; width: 100%; text-align: left; font-size: 13px; line-height: 1.45;
+  padding: 7px 10px; border: 0; border-left: 3px solid var(--alert); border-radius: 0 8px 8px 0;
+  background: var(--alert-soft); color: var(--ink);
+}
+button.it { cursor: pointer; }
+.more { font-size: 12.5px; color: var(--ink-2); }
+
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.field input, .field select, textarea {
+  width: 100%; min-width: 0; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--card); padding: 0 12px; font-size: 14px; font-weight: 500;
+}
+.field input, .field select { height: 38px; }
+.field input::placeholder { color: var(--ink-3); font-weight: 400; }
+.fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.tpanel { display: flex; flex-direction: column; gap: 14px; }
+.opt { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.opt input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green-fill); }
+.auto-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.assign {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+}
+.assign h2 { margin: 0; font: 800 17px/1.25 var(--font-display); letter-spacing: -.01em; }
+.as-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; }
+.as-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.as-col + .as-col { border-left: 1px solid var(--line); padding-left: 28px; }
+.as-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13.5px; }
+.as-all { margin: 0; font-size: 13.5px; }
+.as-all b { font-weight: 700; }
+body.no-data .assign { display: none; }
+#auto-out { display: flex; flex-direction: column; gap: 10px; }
+#auto-out:empty { display: none; }
+.auto-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+.auto-rows li { display: grid; grid-template-columns: 5.4em 3.4em minmax(0, 1fr); gap: 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.auto-rows b { font-weight: 800; }
+.auto-rows span:last-child { color: var(--ink-2); }
+.rules li.soft .mark { background: var(--day); color: var(--ink-2); }
+.cnt.soft { color: var(--ink-2); }
+.tbase {
+  display: flex; flex-direction: column; gap: 10px; padding: 17px 12px 12px;
+  border: 1px solid var(--green); border-radius: 12px; box-shadow: inset 0 6px 0 var(--green);
+}
+.tcap { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tcap b { font-size: 15px; font-weight: 800; color: var(--ink); }
+.tpick { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.tkey { display: flex; flex-direction: column; gap: 6px; }
+.trow { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.tarrow { color: var(--ink-3); }
+.tbadge { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--ink); color: var(--card); font-size: 13px; font-weight: 800; }
+.tbadge.day { background: var(--day); color: var(--ink); }
+.mini {
+  display: grid; grid-template-columns: 38px repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 10.5px; font-weight: 600;
+}
+.mh { text-align: center; padding: 3px 0; color: var(--ink-2); }
+.ml { padding: 5px 0 5px 7px; }
+.mc { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 5px 0; }
+.mini .am { background: var(--day); }
+.mini .pm { background: var(--night); color: var(--night-ink); }
+.poff { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-size: 12.5px; }
+.pk { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pv { color: var(--ink-2); }
+
+/* ── 날짜 조정 창 ── */
+dialog {
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  padding: 0; border: 0; border-radius: 16px; overflow: auto;
+  background: var(--card); color: var(--ink); box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(8, 12, 9, .52); }
+.dlg { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg h3 { margin: 0; font: 800 20px/1.2 var(--font-display); letter-spacing: -.015em; }
+.drows { display: flex; flex-direction: column; gap: 10px; }
+.drow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.dwho { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(58px, 1fr); border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.seg label { padding: 7px 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.seg label + input + label { border-left: 1px solid var(--line-2); }
+.seg input:disabled + label { opacity: .35; cursor: default; }
+.seg input:checked + label { background: var(--ink); color: var(--card); }
+.seg input:focus-visible + label { outline: 2px solid var(--green); outline-offset: -2px; }
+.dcheck { display: flex; flex-direction: column; gap: 8px; }
+.dcheck .issues { border-top: 0; padding-top: 0; }
+.dlg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grow { flex: 1; }
+textarea { height: 280px; padding: 10px 12px; font-size: 13px; line-height: 1.55; resize: vertical; }
+
+body:not(.can-edit) .edit-only { display: none; }
+
+/* ── 오늘 · 내일 · 내 근무 ── */
+.now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ncard {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.ncard.is-today { border-color: var(--green); box-shadow: inset 0 4px 0 var(--green); padding-top: 16px; }
+.nhead { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.nhead b { font: 800 17px/1.2 var(--font-display); letter-spacing: -.01em; }
+.nhead span { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nrows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 12px; align-items: center; }
+.nk { font-size: 12.5px; font-weight: 700; color: var(--ink-2); display: flex; flex-direction: column; line-height: 1.3; }
+.nk small { font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.nv { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.npick { display: flex; flex-wrap: wrap; gap: 6px; }
+.npick .btn { height: 34px; }
+.npick .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.mylist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; font-size: 13px; }
+.mylist li { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.mylist .md { color: var(--ink-2); min-width: 4.6em; }
+.mylist .ms { font-weight: 700; }
+.mylist .ms.off { font-weight: 500; color: var(--ink-3); }
+.mylist li.is-today .md { color: var(--green-text); font-weight: 700; }
+.ncard.mine.on { order: -1; }
+.myline { margin: 0; font-size: 15px; font-weight: 700; }
+.metag { font-size: 10.5px; font-weight: 700; color: var(--green-text); background: var(--green-soft); border-radius: 5px; padding: 1px 6px; }
+.acct { display: flex; flex-direction: column; gap: 8px; }
+.acct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.acct-who { color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.acct-row .wreset { margin-left: auto; }
+.acct-hits { display: flex; flex-wrap: wrap; gap: 6px; }
+.acct-hits .btn { height: 32px; font-size: 12.5px; }
+.chip.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--green); }
+.s-pm .chip.me { box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--green); }
+.blank {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 28px 20px; text-align: center; color: var(--ink-2);
+}
+.blank b { display: block; margin-bottom: 4px; font-size: 16px; color: var(--ink); }
+body:not(.no-data) .blank { display: none; }
+body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hint { display: none; }
+
+/* ── 좁은 화면 ── */
+@media (max-width: 1199px) {
+  .now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .now .ncard.mine { grid-column: 1 / -1; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+}
+@media (max-width: 760px) {
+  .people { grid-template-columns: minmax(0, 1fr); }
+  .tools { align-items: flex-start; }
+  .monthnav { justify-content: flex-start; }
+  .month { min-width: 0; text-align: left; order: -1; flex-basis: 100%; }
+  /* 요일이 아래로 흐르도록 표를 돌린다: 행 = 날짜, 열 = 오전 · 오후 · 휴무 */
+  .wgrid { --labw: 78px; grid-template-columns: var(--labw) repeat(3, minmax(0, 1fr)); }
+  .wgrid > * { grid-column: var(--gr); grid-row: var(--gc); }
+  .lab, .corner { padding: 8px; }
+  .dhead { border-left: 0; border-top: 1px solid var(--line); padding: 9px 8px; }
+  .cell { border-left: 0; border-top: 1px solid var(--cell-line, var(--line)); align-content: flex-start; padding: 9px 6px; }
+  .chip { font-size: 12px; padding: 4px 8px; }
+  .chip.ghost { padding: 4px 2px; }
+  .now { grid-template-columns: minmax(0, 1fr); }
+  .as-cols { grid-template-columns: minmax(0, 1fr); }
+  .as-col + .as-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+  .now .ncard.mine { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <span class="pill">TPZ STUDIO</span>
+      <h1>CS센터 <em>근무표</em></h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="tools">
+      <div class="monthnav">
+        <button type="button" class="icon-btn" id="btn-prev" aria-label="이전 달">‹</button>
+        <div class="month" id="month-label" aria-live="polite"></div>
+        <button type="button" class="icon-btn" id="btn-next" aria-label="다음 달">›</button>
+        <button type="button" class="btn" id="btn-today">이번 달</button>
+        <button type="button" class="btn" id="btn-copy">근무표 복사</button>
+      </div>
+      <p class="sync" id="sync" role="status"></p>
+    </div>
+  </header>
+
+  <div class="blank" id="blank" role="status"></div>
+
+  <section class="now" id="now" aria-label="오늘과 내일 근무"></section>
+
+  <section class="assign" id="assign" aria-labelledby="assign-h"></section>
+
+  <section class="people" id="people" aria-label="근무자"></section>
+
+  <p class="hint edit-only">주마다 쉬는 순서(A~D)와 전원 근무 요일을 고릅니다. 빨간 점이 붙은 선택은 앞뒤 주와 이으면 규칙에 걸립니다. 날짜를 누르면 그날 근무만 바꿀 수 있습니다.</p>
+
+  <div class="layout">
+    <section class="board-wrap" aria-label="월 근무표">
+      <div class="board" id="board"></div>
+    </section>
+
+    <aside class="rail">
+      <section class="panel edit-only" aria-labelledby="check-h">
+        <h2 id="check-h">규칙 점검</h2>
+        <div id="check-body"></div>
+      </section>
+
+      <section class="panel edit-only" aria-labelledby="auto-h">
+        <h2 id="auto-h">자동 배정</h2>
+        <p class="sub" id="auto-state"></p>
+        <div class="fgrid">
+          <div class="field">
+            <label for="auto-from">시작 주</label>
+            <input id="auto-from" type="date">
+          </div>
+          <div class="field">
+            <label for="auto-len">바꾸는 주기</label>
+            <select id="auto-len">
+              <option value="1">1주마다</option>
+              <option value="2" selected>2주마다</option>
+            </select>
+          </div>
+        </div>
+        <label class="opt" for="pair-soft"><input id="pair-soft" type="checkbox"><span>근무표가 바뀌는 주에는 휴무가 하루씩 떨어져도 괜찮음</span></label>
+        <div class="auto-acts">
+          <button type="button" class="btn solid" id="auto-run">자동 배정 시작</button>
+          <button type="button" class="btn" id="auto-off" hidden>끄기</button>
+        </div>
+        <p class="sub">자동 배정은 따로 손대지 않은 주에만 적용됩니다. 주 머리줄에서 타입을 고르거나 날짜를 눌러 바꾸면 그 내용이 우선합니다. 시작하거나 다시 짜면 시작 주 이후에 직접 넣어 둔 주별 타입은 지워지고, 날짜별 조정과 휴가는 남습니다.</p>
+        <div id="auto-out" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="leave-h">
+        <h2 id="leave-h">휴가</h2>
+        <div class="leave-form edit-only">
+          <div class="fgrid">
+            <div class="field">
+              <label for="lv-who">누가</label>
+              <select id="lv-who"></select>
+            </div>
+            <div class="field">
+              <label for="lv-kind">종류</label>
+              <select id="lv-kind"></select>
+            </div>
+            <div class="field">
+              <label for="lv-from">시작일</label>
+              <input id="lv-from" type="date">
+            </div>
+            <div class="field">
+              <label for="lv-to">종료일</label>
+              <input id="lv-to" type="date">
+            </div>
+          </div>
+          <button type="button" class="btn solid" id="lv-add">휴가 넣기</button>
+          <p class="sub" id="lv-msg" aria-live="polite"></p>
+        </div>
+        <div id="lv-list"></div>
+      </section>
+
+      <section class="panel edit-only" aria-labelledby="pattern-h">
+        <h2 id="pattern-h">주간 타입</h2>
+        <p class="sub" id="pattern-sub"></p>
+        <p class="sub" id="start-sub"></p>
+        <div class="tpanel" id="patterns"></div>
+      </section>
+
+      <section class="panel edit-only" aria-labelledby="set-h">
+        <h2 id="set-h">근무자와 기준</h2>
+        <div class="field">
+          <label for="name-am">오전 고정 근무자</label>
+          <input id="name-am" type="text" maxlength="10" placeholder="이름" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="name-pm">오후 고정 근무자</label>
+          <input id="name-pm" type="text" maxlength="10" placeholder="이름" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="name-sw">스위치 근무자</label>
+          <input id="name-sw" type="text" maxlength="10" placeholder="이름" autocomplete="off">
+        </div>
+        <div class="fgrid">
+          <div class="field">
+            <label for="time-am">오전 근무 시간</label>
+            <input id="time-am" type="text" maxlength="16" placeholder="시작~종료" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="time-pm">오후 근무 시간</label>
+            <input id="time-pm" type="text" maxlength="16" placeholder="시작~종료" autocomplete="off">
+          </div>
+        </div>
+        <div class="fgrid">
+          <div class="field">
+            <label for="all-note">전원 근무일에 할 일</label>
+            <input id="all-note" type="text" maxlength="16" placeholder="예: 대청소" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="max-run">연속 근무 한도</label>
+            <select id="max-run">
+              <option value="5">5일까지</option>
+              <option value="6">6일까지</option>
+              <option value="7">7일까지</option>
+              <option value="8">8일까지</option>
+              <option value="9">9일까지</option>
+              <option value="0">확인 안 함</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="start-date">근무표 시작일 (이 날 전은 점검하지 않음)</label>
+          <input id="start-date" type="date">
+        </div>
+        <div class="acct" id="acct"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<dialog id="day-dialog" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h3 id="dlg-title"></h3>
+      <button type="button" class="icon-btn" id="dlg-x" aria-label="닫기">×</button>
+    </div>
+    <p class="sub">이날만 근무를 바꿉니다. 바꾼 날에는 조정 표시가 붙습니다.</p>
+    <div class="drows" id="dlg-rows"></div>
+    <div class="dcheck" id="dlg-check" aria-live="polite"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="dlg-reset">기본 패턴으로 되돌리기</button>
+      <span class="grow"></span>
+      <button type="button" class="btn" id="dlg-cancel">취소</button>
+      <button type="button" class="btn solid" id="dlg-apply">적용</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h3 id="copy-title">근무표 복사</h3>
+      <button type="button" class="icon-btn" id="copy-x" aria-label="닫기">×</button>
+    </div>
+    <p class="sub">자동 복사가 막혀 있습니다. 아래 내용을 직접 복사해 주세요.</p>
+    <textarea id="copy-text" readonly aria-label="근무표 내용"></textarea>
+  </div>
+</dialog>
+
+<script>
+/* 서버 연결: 근무표 화면은 window.claude.use('db' | 'user')로 저장소와 로그인한 사람을 읽는다.
+   여기서는 그 자리에 이 사이트의 /api/roster 와 Google 로그인 정보를 끼워 넣는다. */
+(() => {
+  'use strict';
+  const call = async (method, body) => {
+    const res = await fetch('/api/roster', {
+      method, credentials: 'same-origin', cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) { location.href = '/api/auth/signin?callbackUrl=%2F'; throw Object.assign(new Error('signed out'), { code: 'signed_out' }); }
+    if (!res.ok) throw Object.assign(new Error('http ' + res.status), { code: res.status === 403 ? 'not_granted' : 'unavailable' });
+    return res.json();
+  };
+  const first = call('GET');
+  first.catch(() => {});
+  const snap = (r) => ({ exists: !!r.data, data: () => r.data, metadata: { fromCache: false } });
+  const isEmail = (q) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q);
+  const user = {
+    can: async (name) => { try { return name === 'data.write' ? (await first).me.isAdmin : false; } catch (e) { return false; } },
+    canEdit: async () => { try { return (await first).me.isAdmin; } catch (e) { return false; } },
+    id: async () => { try { return (await first).me.email; } catch (e) { return null; } },
+    profiles: async (ids) => { const out = {}; for (const i of [].concat(ids)) out[i] = { id: i, name: i, isMe: false }; return out; },
+    search: async (q) => { const e = String(q || '').trim().toLowerCase(); return isEmail(e) ? [{ id: e, name: e }] : []; },
+  };
+  const db = {
+    doc: () => ({
+      set: (data) => call('PUT', { data }),
+      onSnapshot: (onData, onError) => {
+        first.then((r) => onData(snap(r)), (e) => { if (onError) onError(e); });
+        const again = () => { if (!document.hidden) call('GET').then((r) => onData(snap(r)), () => {}); };
+        setInterval(again, 20000);                                  // 다른 사람이 고친 내용을 따라간다
+        document.addEventListener('visibilitychange', again);
+      },
+    }),
+  };
+  window.claude = { use: async (name) => (name === 'db' ? db : name === 'user' ? user : null) };
+
+  // 머리에 로그인한 사람과 로그아웃 링크
+  first.then((r) => {
+    const put = () => {
+      const tools = document.querySelector('.tools');
+      if (!tools) return;
+      const p = document.createElement('p');
+      p.className = 'sync';
+      p.style.gap = '8px';
+      const who = document.createElement('span');
+      who.textContent = r.me.name + (r.me.isAdmin ? ' · 관리자' : '');
+      const out = document.createElement('a');
+      out.href = '/api/auth/signout';
+      out.textContent = '로그아웃';
+      out.style.color = 'inherit';
+      p.append(who, out);
+      tools.append(p);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', put); else put();
+  }, () => {});
+})();
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  /*<<LOGIC*/
+  /* ── 규칙과 계산 (화면과 무관한 순수 함수) ── */
+  const DOW = ['월', '화', '수', '목', '금', '토', '일'];            // 0 = 월 … 6 = 일
+  const PIDS = ['am', 'pm', 'sw'];
+  const ROLE = { am: '오전 고정', pm: '오후 고정', sw: '스위치' };
+  const ALLOWED = { am: 'AO', pm: 'PO', sw: 'APO' };                   // 맡을 수 있는 근무: A 오전, P 오후, O 휴무
+  const SHIFT = { A: '오전', P: '오후', O: '휴무', L: '휴가' };
+  const KINDS = ['연차', '대체휴무', '병가', '경조', '기타'];   // 휴가 종류
+  const WEEK = [0, 1, 2, 3, 4, 5, 6];
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const toIso = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const fromIso = (s) => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const dowOf = (d) => (d.getDay() + 6) % 7;
+  const weekStartOf = (d, anchor) => addDays(d, -((dowOf(d) - anchor + 7) % 7));   // 근무 주의 첫날 = 전원 근무 요일
+  const fromAnchor = (anchor) => WEEK.map((k) => (anchor + k) % 7);                 // 전원 근무 요일부터 센 요일 순서
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && toIso(fromIso(v)) === v;
+  const TYPES = 'ABCD';                                                             // 이전 버전이 주별 타입을 저장하던 글자
+
+  const patternKey = (p) => p.am + '|' + p.pm + '|' + p.sw;
+  const offDays = (s, anchor) => {
+    const seq = fromAnchor(anchor || 0);
+    const off = seq.filter((d) => s[d] === 'O');
+    if (off.length === 2 && off[0] === seq[0] && off[1] === seq[6]) off.reverse();   // 일·토 → 토·일
+    return off.map((d) => DOW[d]).join('·');
+  };
+  const isPattern = (p) => !!p && typeof p === 'object' && PIDS.every((id) =>
+    typeof p[id] === 'string' && p[id].length === 7 && [...p[id]].every((c) => ALLOWED[id].includes(c)));
+
+  /* 같은 한 주가 매주 반복된다고 보고, 어긴 규칙의 이름을 돌려준다 */
+  function weeklyProblems(p) {
+    const bad = [];
+    for (const d of WEEK) {
+      const st = PIDS.map((id) => p[id][d]);
+      if (!st.includes('A') || !st.includes('P')) bad.push('cover');
+    }
+    for (const id of PIDS) {
+      const s = p[id];
+      if (WEEK.filter((d) => s[d] !== 'O').length !== 5) bad.push('five');
+      for (const d of WEEK) {
+        if (s[d] === 'P' && s[(d + 1) % 7] === 'A') bad.push('rest');
+        if (s[d] === 'O' && s[(d + 6) % 7] !== 'O' && s[(d + 1) % 7] !== 'O') bad.push('pair');
+      }
+    }
+    if (!WEEK.some((d) => PIDS.every((id) => p[id][d] !== 'O'))) bad.push('all');
+    return bad;
+  }
+
+  /* 전원 근무 요일을 한 요일로 고정하고 매주 되풀이할 때 규칙을 모두 지키는 주간 패턴(이전 버전의 타입 A~D) */
+  const patternMemo = {};
+  function patternsFor(allDay) {
+    if (patternMemo[allDay]) return patternMemo[allDay];
+    const out = [];
+    for (let a1 = 0; a1 < 7; a1++) for (let a2 = a1 + 1; a2 < 7; a2++) {
+      for (let b1 = 0; b1 < 7; b1++) for (let b2 = b1 + 1; b2 < 7; b2++) {
+        const taken = [a1, a2, b1, b2];
+        if (new Set(taken).size !== 4 || taken.includes(allDay)) continue;   // 두 고정 근무자가 같은 날 쉬면 스위치가 하루에 두 번 서야 한다
+        for (const sh of ['A', 'P']) {
+          const p = {
+            am: WEEK.map((d) => (d === a1 || d === a2 ? 'O' : 'A')).join(''),
+            pm: WEEK.map((d) => (d === b1 || d === b2 ? 'O' : 'P')).join(''),
+            sw: WEEK.map((d) => (d === a1 || d === a2 ? 'A' : d === b1 || d === b2 ? 'P' : d === allDay ? sh : 'O')).join(''),
+          };
+          if (weeklyProblems(p).length === 0) out.push(p);
+        }
+      }
+    }
+    // 전원 근무일 다음 날부터 봤을 때 오전 고정이 먼저 쉬는 조합부터
+    const firstOff = (s) => { for (let k = 1; k <= 7; k++) if (s[(allDay + k) % 7] === 'O') return k; return 9; };
+    out.sort((x, y) => firstOff(x.am) - firstOff(y.am) || (x.sw[allDay] < y.sw[allDay] ? -1 : 1));
+    patternMemo[allDay] = out;
+    return out;
+  }
+
+  /* ── 주간 타입: 쉬는 순서(A~D) × 전원 근무 요일(월~금) × 그날 2명이 서는 시간대. 한 주는 일요일에 시작 ── */
+  const WEEK_START = 6;                            // 일요일(월=0)
+  const ORDERS = { A: ['am', 'pm', 'sw'], B: ['sw', 'am', 'pm'], C: ['pm', 'sw', 'am'], D: ['am', 'sw', 'pm'] };   // 한 주(일~토) 안에서 먼저 쉬는 사람부터
+  const XPOS = [1, 2, 3, 4, 5];                    // 주 첫날(일)부터 센 자리: 월·화·수·목·금
+  // 전원 근무일 다음 날부터 이틀씩 세 묶음. 주를 넘는 묶음(토·일)은 일요일을 품고 있어 첫째로 센다
+  const slotsFor = (pos) => [1, 3, 5].map((k) => [(pos + k) % 7, (pos + k + 1) % 7]).sort((x, y) => Math.min(...x) - Math.min(...y));
+  const typeMemo = {};
+  function typesFor(anchor) {
+    if (typeMemo[anchor]) return typeMemo[anchor];
+    const out = [];
+    for (const pos of XPOS) for (const order of Object.keys(ORDERS)) for (const duo of ['A', 'P']) {
+      const slots = slotsFor(pos);
+      const mine = {};
+      ORDERS[order].forEach((id, i) => { mine[id] = slots[i]; });
+      const row = { am: [], pm: [], sw: [] };       // 주 안 순서(0~6)로 본 근무
+      for (const k of WEEK) {
+        row.am.push(mine.am.includes(k) ? 'O' : 'A');
+        row.pm.push(mine.pm.includes(k) ? 'O' : 'P');
+        row.sw.push(mine.sw.includes(k) ? 'O' : mine.am.includes(k) ? 'A' : mine.pm.includes(k) ? 'P' : duo);
+      }
+      if (WEEK.some((k) => k < 6 && row.sw[k] === 'P' && row.sw[k + 1] === 'A')) continue;   // 주 안에서 오후 다음 날 오전
+      const pattern = {};
+      for (const id of PIDS) {                      // 요일(월=0) 기준 문자열로 옮긴다
+        const byDow = Array(7);
+        WEEK.forEach((k) => { byDow[(anchor + k) % 7] = row[id][k]; });
+        pattern[id] = byDow.join('');
+      }
+      out.push({ key: patternKey(pattern), pattern, order, pos, day: (anchor + pos) % 7, duo });
+    }
+    typeMemo[anchor] = out;
+    return out;
+  }
+  const typeOf = (anchor, pattern) => typesFor(anchor).find((t) => t.key === patternKey(pattern)) || null;
+  const typeCode = (t) => (t ? t.order + '·' + DOW[t.day] : '');
+  const keyMemo = {};
+  const patternOfKey = (key) => {
+    if (!keyMemo[key]) { const part = key.split('|'); keyMemo[key] = { am: part[0], pm: part[1], sw: part[2] }; }
+    return keyMemo[key];
+  };
+
+  /* 주 p 다음에 주 q가 올 때 이음매에서 생기는 문제: 오후 다음 날 오전, 하루만 떨어진 휴무, 연속 근무 한도 초과 */
+  function joinProblems(p, q, anchor, maxRun) {
+    const seq = fromAnchor(anchor);
+    const found = [];
+    for (const id of PIDS) {
+      if (p[id][seq[6]] === 'P' && q[id][seq[0]] === 'A') found.push({ rule: 'rest', pid: id });
+      const satOff = p[id][seq[6]] === 'O';
+      const sunOff = q[id][seq[0]] === 'O';
+      if ((satOff && p[id][seq[5]] !== 'O' && !sunOff) || (sunOff && q[id][seq[1]] !== 'O' && !satOff)) found.push({ rule: 'pair', pid: id });
+      let tail = 0;
+      while (tail < 7 && p[id][seq[6 - tail]] !== 'O') tail++;
+      let head = 0;
+      while (head < 7 && q[id][seq[head]] !== 'O') head++;
+      if (maxRun > 0 && tail + head > maxRun) found.push({ rule: 'run', pid: id, n: tail + head });
+    }
+    return found;
+  }
+
+  /* 순서와 전원 근무일 자리가 정해졌을 때 2명 시간대를 고른다: 앞뒤 주와 덜 부딪히는 쪽, 같으면 원하던 쪽.
+     prev·next를 주지 않으면 같은 타입이 매주 이어진다고 본다. strict면 원하는 시간대만 */
+  function pickType(anchor, order, pos, duo, prev, next, maxRun, strict) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const t of typesFor(anchor)) {
+      if (t.order !== order || t.pos !== pos || (strict && t.duo !== duo)) continue;
+      const clash = joinProblems(prev || t.pattern, t.pattern, anchor, maxRun).length + joinProblems(t.pattern, next || t.pattern, anchor, maxRun).length;
+      const score = clash * 2 + (t.duo === duo ? 0 : 1);
+      if (score < bestScore) { best = t; bestScore = score; }
+    }
+    return best;
+  }
+
+  /* 자동 편성: len주짜리 묶음마다 타입을 바꿔 가며 blocks개를 고른다. 주말 근무 일수가 세 사람에게 고르게 가는 조합을 찾는다.
+     오후 다음 날 오전, 연속 근무 한도는 반드시 지키고, soft면 묶음이 바뀔 때 휴무가 하루씩 떨어지는 것만 허용한다.
+     prev = 바로 앞 주의 근무 모양(없으면 null). 돌려주는 값: { types, weekend: {사람: 주말 근무 일수}, range, pairs, clash } 또는 null */
+  function autoPlan(o) {
+    const T = typesFor(o.anchor);
+    const seq = fromAnchor(o.anchor);
+    const rand = o.rand || Math.random;
+    const wk = T.map((t) => PIDS.map((id) => (t.pattern[id][seq[0]] !== 'O' ? 1 : 0) + (t.pattern[id][seq[6]] !== 'O' ? 1 : 0)));
+    const offKey = T.map((t) => PIDS.map((id) => offDays(t.pattern[id], o.anchor)).join('/'));
+    const cost = (p, q) => {
+      let hard = 0;
+      let pair = 0;
+      for (const j of joinProblems(p, q, o.anchor, o.maxRun)) { if (j.rule === 'pair') pair++; else hard++; }
+      return { hard, pair };
+    };
+    const J = T.map((a) => T.map((b) => cost(a.pattern, b.pattern)));
+    const usable = T.map((t, i) => o.len === 1 || (J[i][i].hard === 0 && J[i][i].pair === 0));
+    const first = T.map((t) => (o.prev ? cost(o.prev, t.pattern) : { hard: 0, pair: 0 }));
+    const prevOff = o.prev ? PIDS.map((id) => offDays(o.prev[id], o.anchor)).join('/') : '';
+    const idx = T.map((t, i) => i);
+    const shuffled = () => {
+      const a = idx.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; }
+      return a;
+    };
+    const until = Date.now() + (o.budget || 350);
+    let best = null;
+    for (let pass = 0; pass < 2 && !best; pass++) {          // 둘째 바퀴: 앞 주와 깨끗이 이을 수 없으면 그 이음매만 봐준다
+      let rounds = 0;
+      do {
+        let leaves = 0;
+        const path = [];
+        const rec = (w, pairs, clash) => {
+          if (leaves >= 300) return;
+          if (path.length === o.blocks) {
+            if (o.cyclic) {                              // 마지막 묶음이 첫 묶음으로 다시 이어져야 한다
+              const c = J[path[path.length - 1]][path[0]];
+              if (offKey[path[0]] === offKey[path[path.length - 1]] || c.hard || (!o.soft && c.pair)) return;
+              pairs += c.pair;
+            }
+            leaves++;
+            const range = Math.max(...w) - Math.min(...w);
+            const score = clash * 10000 + range * 100 + pairs * 10;
+            if (!best || score < best.score) best = { score, range, pairs, clash, path: path.slice(), w: w.slice() };
+            return;
+          }
+          if (best && clash * 10000 + pairs * 10 >= best.score) return;
+          const last = path.length ? path[path.length - 1] : -1;
+          for (const j of shuffled()) {
+            if (!usable[j]) continue;
+            let c;
+            if (last < 0) {
+              c = first[j];
+              if (offKey[j] === prevOff) continue;
+              if (pass === 0 && (c.hard || (!o.soft && c.pair))) continue;
+            } else {
+              c = J[last][j];
+              if (offKey[j] === offKey[last] || c.hard || (!o.soft && c.pair)) continue;
+            }
+            path.push(j);
+            rec(w.map((x, k) => x + o.len * wk[j][k]), pairs + (last < 0 && pass === 1 && !o.soft ? 0 : c.pair), clash + (last < 0 ? c.hard + (o.soft ? 0 : c.pair) : 0));
+            path.pop();
+          }
+        };
+        rec([0, 0, 0], 0, 0);
+        rounds++;
+      } while (Date.now() < until && rounds < (o.rounds || 5000) && !(best && best.score === 0));
+    }
+    if (!best) return null;
+    const weekend = {};
+    PIDS.forEach((id, k) => { weekend[id] = best.w[k]; });
+    return { types: best.path.map((i) => T[i]), weekend, range: best.range, pairs: best.pairs, clash: best.clash };
+  }
+
+  const DEFAULT_KEY = 'AOOAAAA|PPPOOPP|AAAPPOO';  // B·월(오전): 월요일 전원 근무, 화·수 / 목·금 / 토·일 휴무
+  function defaultState() {
+    return {
+      v: 2,
+      names: { am: '', pm: '', sw: '' },
+      times: { A: '', P: '14:00~23:00' },
+      allDay: WEEK_START,                               // 한 주가 시작하는 요일(월=0). 이름은 이전 버전과 맞춘 것
+      note: '대청소',
+      pattern: Object.assign({}, patternOfKey(DEFAULT_KEY)),   // 기본 타입: 타입을 따로 넣지 않은 주가 따른다
+      weeks: {},                                        // 주별 타입 { 일요일: '오전고정|오후고정|스위치' 근무 모양 }
+      maxRun: 6,                                        // 연속 근무 한도(일). 0이면 확인하지 않는다
+      startDate: '',                                    // 근무표 시작일. 이 날 전은 점검하지 않는다
+      leaves: {},                                       // 휴가 { 날짜: { 사람: 종류 } }
+      overrides: {},
+      auto: null,                                       // 자동 배정 { from: 시작 주 일요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따른다
+      accounts: { am: '', pm: '', sw: '' },             // 근무자별 Google 계정 이메일. 본인이 열면 자기 근무가 먼저 보인다
+      pairSoft: false,                                  // true면 하루만 떨어진 휴무를 점검에서 봐준다
+      updated: '',                                      // 마지막으로 고친 시각(ISO)
+    };
+  }
+
+  /* 근무 모양과 가장 덜 다른 타입 */
+  function nearestType(shape) {
+    let best = null;
+    let bestD = Infinity;
+    for (const t of typesFor(WEEK_START)) {
+      let d = 0;
+      for (const id of PIDS) for (const k of WEEK) if (t.pattern[id][k] !== shape[id][k]) d++;
+      if (d < bestD) { best = t; bestD = d; }
+    }
+    return best;
+  }
+
+  /* 저장된 값은 믿지 않고, 아는 모양만 골라 항상 같은 순서로 다시 짠다 */
+  function normalize(raw) {
+    const out = defaultState();
+    if (!raw || typeof raw !== 'object') return out;
+    const str = (v, fallback, max) => (typeof v === 'string' ? v.slice(0, max) : fallback);
+    if (raw.names && typeof raw.names === 'object') for (const id of PIDS) out.names[id] = str(raw.names[id], out.names[id], 10);
+    if (raw.times && typeof raw.times === 'object') {
+      out.times.A = str(raw.times.A, out.times.A, 16);
+      out.times.P = str(raw.times.P, out.times.P, 16);
+    }
+    out.note = str(raw.note, out.note, 16);
+    if ([0, 5, 6, 7, 8, 9].includes(raw.maxRun)) out.maxRun = raw.maxRun;
+    if (raw.startDate === '' || isDate(raw.startDate)) out.startDate = raw.startDate || '';
+    out.pairSoft = raw.pairSoft === true;
+    const ra = raw.auto;
+    if (ra && typeof ra === 'object' && isDate(ra.from) && dowOf(fromIso(ra.from)) === WEEK_START && [1, 2].includes(ra.len) && Array.isArray(ra.cycle)) {
+      const cycle = ra.cycle.filter((k) => typeof k === 'string' && typesFor(WEEK_START).some((t) => t.key === k)).slice(0, 24);
+      if (cycle.length) out.auto = { from: ra.from, len: ra.len, cycle };
+    }
+    if (raw.accounts && typeof raw.accounts === 'object') for (const id of PIDS) out.accounts[id] = str(raw.accounts[id], '', 120);
+    if (typeof raw.updated === 'string' && raw.updated.length <= 32 && !isNaN(Date.parse(raw.updated))) out.updated = raw.updated;
+    if (raw.leaves && typeof raw.leaves === 'object') {
+      for (const key of Object.keys(raw.leaves).sort()) {
+        const o = raw.leaves[key];
+        if (!isDate(key) || !o || typeof o !== 'object') continue;
+        const clean = {};
+        for (const id of PIDS) if (KINDS.includes(o[id])) clean[id] = o[id];
+        if (Object.keys(clean).length) out.leaves[key] = clean;
+      }
+    }
+
+    const overrides = {};
+    if (raw.overrides && typeof raw.overrides === 'object') {
+      for (const key of Object.keys(raw.overrides)) {
+        const o = raw.overrides[key];
+        if (!isDate(key) || !o || typeof o !== 'object') continue;
+        const clean = {};
+        for (const id of PIDS) if (typeof o[id] === 'string' && o[id].length === 1 && ALLOWED[id].includes(o[id])) clean[id] = o[id];
+        if (Object.keys(clean).length) overrides[key] = clean;
+      }
+    }
+
+    const legacy = raw.v !== 2;                         // 이전 버전: 주 시작 요일이 allDay였다
+    const oldStart = legacy ? (Number.isInteger(raw.allDay) && raw.allDay >= 0 && raw.allDay <= 6 ? raw.allDay : 0) : WEEK_START;
+    const rawBase = isPattern(raw.pattern) ? { am: raw.pattern.am, pm: raw.pattern.pm, sw: raw.pattern.sw } : null;
+    out.pattern = rawBase ? Object.assign({}, typeOf(WEEK_START, rawBase) ? rawBase : nearestType(rawBase).pattern) : out.pattern;
+    const baseKey = patternKey(out.pattern);
+
+    const stored = {};                                  // 저장된 주별 근무 모양 { 그 버전의 주 첫날: 모양 }
+    if (raw.weeks && typeof raw.weeks === 'object') {
+      const letters = legacy ? patternsFor(oldStart) : [];
+      for (const key of Object.keys(raw.weeks)) {
+        let v = raw.weeks[key];
+        if (!isDate(key) || dowOf(fromIso(key)) !== oldStart || typeof v !== 'string') continue;   // 근무 주 첫날에만 붙는다
+        if (v.length === 1 && letters[TYPES.indexOf(v)]) v = patternKey(letters[TYPES.indexOf(v)]);   // 첫 버전의 A~D 글자
+        const part = v.split('|');
+        const shape = { am: part[0], pm: part[1], sw: part[2] };
+        if (part.length === 3 && isPattern(shape)) stored[key] = shape;
+      }
+    }
+
+    if (!legacy) {
+      for (const key of Object.keys(stored)) {
+        const t = typeOf(WEEK_START, stored[key]) || nearestType(stored[key]);
+        if (t.key !== baseKey || out.auto) out.weeks[key] = t.key;   // 자동 배정 중에는 기본 타입과 같은 선택도 직접 넣은 것이다
+      }
+    } else {
+      // 이전 주 경계에서 실제 날짜별 근무를 그대로 읽어, 일요일 시작 주마다 가장 가까운 타입을 두고 다른 칸은 날짜 조정으로 남긴다
+      const oldBase = rawBase || out.pattern;
+      const oldAt = (date) => stored[toIso(weekStartOf(date, oldStart))] || oldBase;
+      const sundays = new Set();
+      for (const key of Object.keys(stored)) {
+        sundays.add(toIso(weekStartOf(fromIso(key), WEEK_START)));
+        sundays.add(toIso(weekStartOf(addDays(fromIso(key), 6), WEEK_START)));
+      }
+      for (const sun of [...sundays].sort()) {
+        const first = fromIso(sun);
+        const actual = { am: Array(7), pm: Array(7), sw: Array(7) };
+        for (const k of WEEK) { const d = addDays(first, k); for (const id of PIDS) actual[id][dowOf(d)] = oldAt(d)[id][dowOf(d)]; }
+        const shape = { am: actual.am.join(''), pm: actual.pm.join(''), sw: actual.sw.join('') };
+        const t = patternKey(shape) === baseKey ? null : (typeOf(WEEK_START, shape) || nearestType(shape));
+        const use = t ? t.pattern : out.pattern;
+        if (t && t.key !== baseKey) out.weeks[sun] = t.key;
+        for (const k of WEEK) {
+          const d = addDays(first, k);
+          const iso = toIso(d);
+          for (const id of PIDS) {
+            const want = shape[id][dowOf(d)];
+            if (use[id][dowOf(d)] !== want && !(overrides[iso] && overrides[iso][id])) (overrides[iso] = overrides[iso] || {})[id] = want;
+          }
+        }
+      }
+    }
+    const sortedWeeks = {};
+    for (const key of Object.keys(out.weeks).sort()) sortedWeeks[key] = out.weeks[key];
+    out.weeks = sortedWeeks;
+    for (const key of Object.keys(overrides).sort()) {
+      const clean = {};
+      for (const id of PIDS) if (overrides[key][id]) clean[id] = overrides[key][id];
+      out.overrides[key] = clean;
+    }
+    return out;
+  }
+
+  /* 그 날짜가 속한 근무 주의 근무 모양. 따로 넣은 타입이 없으면 기본 타입 */
+  /* 자동 배정이 그 주에 주는 근무 모양(없으면 null). 시작 주부터 len주씩 묶어 cycle을 차례로 돌린다 */
+  function autoKey(st, date) {
+    const a = st.auto;
+    if (!a || !a.cycle.length) return null;
+    const n = Math.round((weekStartOf(date, st.allDay) - fromIso(a.from)) / (7 * 864e5));
+    return n < 0 ? null : a.cycle[Math.floor(n / a.len) % a.cycle.length];
+  }
+  function weekPattern(st, date) {
+    const own = st.weeks[toIso(weekStartOf(date, st.allDay))];
+    if (own) return patternOfKey(own);
+    const auto = autoKey(st, date);
+    return auto ? patternOfKey(auto) : st.pattern;
+  }
+  function weekType(st, date) {
+    const key = toIso(weekStartOf(date, st.allDay));
+    const pattern = weekPattern(st, date);
+    return { key, own: !!st.weeks[key], auto: !st.weeks[key] && !!autoKey(st, date), pattern, type: typeOf(st.allDay, pattern) };
+  }
+
+  /* 그날 그 사람의 근무: 휴가면 'L', 날짜별 조정이 있으면 그것, 없으면 그 주의 타입 */
+  function statusAt(st, id, date) {
+    const plan = planAt(st, id, date);
+    const lv = st.leaves && st.leaves[toIso(date)];
+    return lv && lv[id] && plan !== 'O' ? 'L' : plan;      // 원래 쉬는 날의 휴가는 의미가 없다
+  }
+  /* 휴가를 빼고 본 원래 근무 */
+  function planAt(st, id, date) {
+    const o = st.overrides[toIso(date)];
+    return (o && o[id]) || weekPattern(st, date)[id][dowOf(date)];
+  }
+
+  const isWork = (s) => s === 'A' || s === 'P';
+
+  /* start(근무 주 첫날)부터 nWeeks주를 점검한다. get(id, date) → 'A' | 'P' | 'O', maxRun = 연속 근무 한도 */
+  function audit(get, start, nWeeks, maxRun) {
+    const issues = [];
+    for (let w = 0; w < nWeeks; w++) {
+      const first = addDays(start, w * 7);
+      const days = WEEK.map((i) => addDays(first, i));
+      for (const id of PIDS) {
+        const n = days.filter((d) => get(id, d) !== 'O').length;
+        if (n !== 5) issues.push({ rule: 'five', week: w, date: toIso(first), pid: id, n });
+      }
+      if (!days.some((d) => PIDS.every((id) => isWork(get(id, d))))) issues.push({ rule: 'all', week: w, date: toIso(first) });
+      for (const d of days) {
+        for (const sh of ['A', 'P']) {
+          if (!PIDS.some((id) => get(id, d) === sh)) issues.push({ rule: 'cover', week: w, date: toIso(d), shift: sh });
+        }
+        for (const id of PIDS) {
+          const s = get(id, d);
+          const prev = get(id, addDays(d, -1));
+          if (s === 'A' && prev === 'P') issues.push({ rule: 'rest', week: w, date: toIso(d), pid: id });
+          if (s === 'O' && isWork(prev) && isWork(get(id, addDays(d, 1)))) issues.push({ rule: 'pair', week: w, date: toIso(d), pid: id });
+          if (maxRun > 0 && isWork(s)) {
+            // 쉬지 않고 이어진 근무가 한도를 처음 넘는 날에 한 번만 알린다
+            let back = 1;
+            while (back <= maxRun + 1 && isWork(get(id, addDays(d, -back)))) back++;
+            if (back === maxRun + 1) {
+              let more = 0;
+              while (more < 28 && isWork(get(id, addDays(d, more + 1)))) more++;
+              issues.push({ rule: 'run', week: w, date: toIso(d), pid: id, n: back + more, from: toIso(addDays(d, -maxRun)), to: toIso(addDays(d, more)) });
+            }
+          }
+        }
+      }
+    }
+    return issues;
+  }
+
+  /* 시작일 전 날짜가 얽힌 점검 결과를 뺀다. 연속 근무는 시작일부터 다시 센다 */
+  function fromStart(issues, start, maxRun) {
+    if (!start) return issues;
+    const out = [];
+    for (const i of issues) {
+      if (i.rule === 'five' || i.rule === 'all') { if (i.date >= start) out.push(i); continue; }   // 시작일 전 날이 낀 주는 주 단위 점검을 하지 않는다
+      if (i.rule === 'run' && i.from < start) {
+        const n = Math.round((fromIso(i.to) - fromIso(start)) / 864e5) + 1;
+        if (maxRun > 0 && n > maxRun) out.push(Object.assign({}, i, { from: start, n, date: toIso(addDays(fromIso(start), maxRun)) }));
+        continue;
+      }
+      if (i.date >= start) out.push(i);
+    }
+    return out;
+  }
+
+  /* 그 달이 걸친 근무 주 범위. anchor = 근무 주가 시작하는 요일(전원 근무 요일) */
+  function monthWeeks(y, m, anchor) {
+    const start = weekStartOf(new Date(y, m, 1), anchor);
+    const lastStart = weekStartOf(new Date(y, m + 1, 0), anchor);
+    return { start, weeks: Math.round((lastStart - start) / (7 * 864e5)) + 1 };
+  }
+
+  /* 그 달 1일~말일의 사람별 집계 */
+  function monthStats(get, y, m) {
+    const out = {};
+    for (const id of PIDS) out[id] = { A: 0, P: 0, O: 0, L: 0, W: 0 };
+    const last = new Date(y, m + 1, 0).getDate();
+    for (let day = 1; day <= last; day++) {
+      const d = new Date(y, m, day);
+      for (const id of PIDS) {
+        const s = get(id, d);
+        out[id][s]++;
+        if (dowOf(d) >= 5 && isWork(s)) out[id].W++;
+      }
+    }
+    return out;
+  }
+  /* 한 사람에게 기간 휴가를 넣는다. 원래 쉬는 날은 건너뛴다 */
+  function addLeaveRange(st, id, from, to, kind) {
+    let added = 0;
+    let skipped = 0;
+    for (let d = fromIso(from), n = 0; toIso(d) <= to && n < 62; d = addDays(d, 1), n++) {
+      const iso = toIso(d);
+      if (planAt(st, id, d) === 'O') { skipped++; continue; }
+      (st.leaves[iso] = st.leaves[iso] || {})[id] = kind;
+      added++;
+    }
+    return { added, skipped };
+  }
+  /*LOGIC>>*/
+
+  /* ── 화면 ── */
+  const LS_KEY = 'tpz-cs-roster:v1';
+  const RO_KEY = 'tpz-cs-roster:ro';
+  const ME_KEY = 'tpz-cs-roster:me';
+  const DOC_PATH = 'roster/main';
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) {
+      for (const k of Object.keys(attrs)) {
+        const v = attrs[k];
+        if (v == null || v === false) continue;
+        if (k === 'class') n.className = v; else n.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    const add = (kid) => {
+      if (kid == null || kid === false) return;
+      if (Array.isArray(kid)) kid.forEach(add);
+      else n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    };
+    kids.forEach(add);
+    return n;
+  }
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 브라우저 저장소를 못 쓰는 환경 */ } };
+
+  const now = new Date();
+  const view = { y: now.getFullYear(), m: now.getMonth() };
+  const hasRuntime = () => !!(window.claude && typeof window.claude.use === 'function');
+  let hosted = hasRuntime();
+  const store = {
+    mode: hosted ? 'pending' : 'local',   // pending → db | local
+    ref: null, remote: null,
+    synced: false, dirty: false, saving: false, failed: false, slow: false, dead: false,
+    readOnly: false, timer: 0, hasData: false,
+    user: null, uid: null, autoMe: '', pickFor: '',
+  };
+  let me = '';                                          // 이 브라우저에서 고른 '내 이름'(am | pm | sw)
+  let state = defaultState();
+  let draft = null;
+
+  const nameOf = (id) => (state.names[id] || '').trim() || ROLE[id];
+  const get = (id, d) => statusAt(state, id, d);
+  const md = (d) => (d.getMonth() + 1) + '/' + d.getDate();
+
+  function issueText(i) {
+    const d = fromIso(i.date);
+    const day = md(d) + '(' + DOW[dowOf(d)] + ')';
+    if (i.rule === 'cover') return day + ' ' + SHIFT[i.shift] + ' 근무자가 없습니다';
+    if (i.rule === 'rest') return day + ' ' + nameOf(i.pid) + ': 전날 오후 근무 뒤 바로 오전 근무입니다';
+    if (i.rule === 'pair') return day + ' ' + nameOf(i.pid) + ': 휴무가 하루만 떨어져 있습니다';
+    if (i.rule === 'run') return day + ' ' + nameOf(i.pid) + ': ' + i.n + '일 연속 근무 (' + md(fromIso(i.from)) + '~' + md(fromIso(i.to)) + ')';
+    if (i.rule === 'five') return md(d) + ' 주 ' + nameOf(i.pid) + ': ' + i.n + '일 근무 (기준 5일)';
+    return md(d) + ' 주: 3명이 함께 나오는 날이 없습니다';
+  }
+
+  const chip = (id, ghost) => el('span', { class: 'chip p-' + id + (ghost ? ' ghost' : '') + (id === me ? ' me' : '') }, nameOf(id));
+  const dayLabel = (d) => md(d) + '(' + DOW[dowOf(d)] + ')';
+  const shiftTime = (sh) => ((sh === 'A' ? state.times.A : state.times.P) || '').trim();
+
+  /* 오늘 · 내일 근무자와, 이름을 고른 사람의 앞으로 2주 근무 */
+  function renderNow() {
+    const box = $('now');
+    box.textContent = '';
+    const today = new Date();
+    const card = (d, title, cls) => {
+      const by = { A: [], P: [], O: [], L: [] };
+      for (const id of PIDS) by[get(id, d)].push(id);
+      const lv = state.leaves[toIso(d)] || {};
+      const row = (sh, ids) => [
+        el('span', { class: 'nk' }, SHIFT[sh], shiftTime(sh) ? el('small', null, shiftTime(sh)) : null),
+        el('span', { class: 'nv' }, ids.length ? ids.map((id) => chip(id)) : el('span', { class: 'gap' }, '근무자 없음'))];
+      const rest = by.O.map((id) => chip(id, true)).concat(by.L.map((id) => el('span', { class: 'chip ghost leave p-' + id }, nameOf(id) + ' ' + lv[id])));
+      return el('article', { class: 'ncard ' + cls },
+        el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(d))),
+        el('div', { class: 'nrows' }, row('A', by.A), row('P', by.P),
+          rest.length ? [el('span', { class: 'nk' }, '휴무'), el('span', { class: 'nv' }, rest)] : null));
+    };
+    box.append(card(today, '오늘', 'is-today'), card(addDays(today, 1), '내일', ''));
+
+    let line = null;
+    if (me) {
+      const s0 = get(me, today);
+      if (isWork(s0)) line = '오늘은 ' + SHIFT[s0] + ' 근무입니다' + (shiftTime(s0) ? ' (' + shiftTime(s0) + ')' : '');
+      else {
+        line = '오늘은 ' + SHIFT[s0] + '입니다';
+        for (let i = 1; i <= 30; i++) {
+          const s = get(me, addDays(today, i));
+          if (isWork(s)) { line += '. 다음 근무는 ' + dayLabel(addDays(today, i)) + ' ' + SHIFT[s]; break; }
+        }
+      }
+    }
+    const mine = el('article', { class: 'ncard mine' + (me ? ' on' : '') },
+      el('p', { class: 'nhead' }, el('b', null, me ? nameOf(me) + '님 근무' : '내 근무'),
+        me && me === store.autoMe ? el('span', { class: 'metag' }, '내 계정') : null,
+        el('span', null, me ? '오늘부터 2주' : '이름을 누르면 내 근무만 모아 봅니다')),
+      line ? el('p', { class: 'myline' }, line) : null,
+      el('div', { class: 'npick' }, PIDS.map((id) => el('button', { type: 'button', class: 'btn', 'data-me': id, 'aria-pressed': me === id ? 'true' : 'false' }, nameOf(id)))));
+    if (me) {
+      const ul = el('ul', { class: 'mylist' });
+      for (let i = 0; i < 14; i++) {
+        const d = addDays(today, i);
+        const s = get(me, d);
+        const lv = (state.leaves[toIso(d)] || {})[me];
+        const text = s === 'L' ? '휴가' + (lv ? ' (' + lv + ')' : '') : s === 'O' ? '휴무' : SHIFT[s] + (shiftTime(s) ? ' ' + shiftTime(s) : '');
+        ul.append(el('li', { class: i === 0 ? 'is-today' : null },
+          el('span', { class: 'md' }, dayLabel(d)), el('span', { class: 'ms' + (isWork(s) ? '' : ' off') }, text)));
+      }
+      mine.append(ul);
+    }
+    box.append(mine);
+  }
+  const labelCell = (cls, label, time) => el('div', { class: 'lab ' + cls },
+    el('span', { class: 'lab-name' }, label),
+    time && time.trim() ? el('span', { class: 'lab-time' }, time.trim()) : null);
+
+  function renderPeople(range) {
+    const box = $('people');
+    box.textContent = '';
+    const stats = monthStats(get, view.y, view.m);
+    for (const id of PIDS) {
+      const s = stats[id];
+      const named = !!(state.names[id] || '').trim();
+      const offs = new Set();
+      for (let w = 0; w < range.weeks; w++) offs.add(offDays(weekType(state, addDays(range.start, w * 7)).pattern[id], state.allDay));
+      const rest = offs.size === 1 ? '매주 ' + [...offs][0] + ' 휴무' : '휴무 요일은 주마다 다름';
+      box.append(el('article', { class: 'person' },
+        el('div', { class: 'who' },
+          chip(id),
+          el('span', { class: 'role' }, (named ? ROLE[id] + ' · ' : '') + rest)),
+        el('p', { class: 'nums' },
+          el('span', null, '근무 ', el('b', null, s.A + s.P), '일'),
+          id === 'sw' ? el('span', null, '오전 ', el('b', null, s.A), ' · 오후 ', el('b', null, s.P)) : null,
+          el('span', null, '휴무 ', el('b', null, s.O), '일'),
+          s.L ? el('span', null, '휴가 ', el('b', null, s.L), '일') : null,
+          el('span', null, '주말 근무 ', el('b', null, s.W), '일'))));
+    }
+  }
+
+  /* 타입을 고르는 버튼 묶음. scope = 근무 주 첫날(iso) 또는 'base'(기본 타입).
+     앞뒤 주와 이었을 때 규칙에 걸리는 선택에는 빨간 점을 붙인다 */
+  function typeButtons(scope, pattern, own, prev, next) {
+    const anchor = state.allDay;
+    const cur = typeOf(anchor, pattern);
+    const want = cur || typesFor(anchor)[0];
+    const say = (x) => nameOf(x.pid) + (x.rule === 'rest' ? ' 오후 근무 다음 날 오전 근무' : x.rule === 'pair' ? ' 휴무가 하루만 떨어짐' : ' ' + x.n + '일 연속 근무');
+    const joins = (p, q) => joinProblems(p, q, anchor, state.maxRun).filter((x) => !(state.pairSoft && x.rule === 'pair'));
+    const clash = (t) => {
+      const before = joins(prev || t.pattern, t.pattern);
+      const after = joins(t.pattern, next || t.pattern);
+      if (scope === 'base') return before.length ? '매주 이어 쓰면 ' + before.map(say).join(', ') : '';
+      return [before.length ? '앞 주와 이으면 ' + before.map(say).join(', ') : '', after.length ? '다음 주와 이으면 ' + after.map(say).join(', ') : '']
+        .filter(Boolean).join(' / ');
+    };
+    const button = (kind, val, label, active, t, wide) => {
+      const why = t ? clash(t) : '';
+      return el('button', {
+        type: 'button', class: 'tbtn' + (wide ? ' wide' : '') + (active ? (own ? ' on' : ' on base') : '') + (why ? ' clash' : ''),
+        'aria-pressed': active ? 'true' : 'false', 'data-week': scope, 'data-kind': kind, 'data-val': val,
+        title: why || null, disabled: !t,
+      }, label);
+    };
+    const group = (label, kids) => el('span', { class: 'tgroup' }, el('span', { class: 'tlab' }, label), kids);
+    return [
+      group('순서', Object.keys(ORDERS).map((o) => button('order', o, o, !!cur && cur.order === o,
+        pickType(anchor, o, want.pos, want.duo, prev, next, state.maxRun, false)))),
+      group('전원 근무', XPOS.map((pos) => button('day', pos, DOW[(anchor + pos) % 7], !!cur && cur.pos === pos,
+        pickType(anchor, want.order, pos, want.duo, prev, next, state.maxRun, false)))),
+      group('2명 근무', ['A', 'P'].map((duo) => button('duo', duo, SHIFT[duo], !!cur && cur.duo === duo,
+        pickType(anchor, want.order, want.pos, duo, prev, next, state.maxRun, true), true))),
+    ];
+  }
+
+  function renderBoard(range, issues) {
+    const board = $('board');
+    board.textContent = '';
+    const todayIso = toIso(new Date());
+    const canEdit = !store.readOnly;
+    const note = state.note.trim();
+    const dayName = (d) => md(d) + '(' + DOW[dowOf(d)] + ')';
+    for (let w = 0; w < range.weeks; w++) {
+      const first = addDays(range.start, w * 7);
+      const week = weekType(state, first);
+      const wIssues = issues.filter((i) => i.week === w);
+      const span = dayName(first) + ' ~ ' + dayName(addDays(first, 6));
+
+      // 주 머리줄: 기간, 타입 고르기, 점검 결과
+      const bar = el('div', { class: 'wbar' }, el('span', { class: 'wrange' }, span));
+      if (canEdit) {
+        const before = state.startDate && toIso(addDays(first, -1)) < state.startDate ? null : weekPattern(state, addDays(first, -7));
+        bar.append(...typeButtons(week.key, week.pattern, week.own, before, weekPattern(state, addDays(first, 7))));
+        bar.append(week.own
+          ? el('button', { type: 'button', class: 'wreset', 'data-week': week.key }, autoKey(state, first) ? '자동 배정으로' : '기본 타입으로')
+          : el('span', { class: 'wsrc' }, week.auto ? '자동 배정' : '기본 타입'));
+      } else if (week.type) {
+        bar.append(el('span', { class: 'tfix' }, '타입 ' + typeCode(week.type) + ' · ' + SHIFT[week.type.duo] + ' 2명'));
+      }
+      if (canEdit) bar.append(el('span', { class: 'wstat', title: wIssues.map(issueText).join('\n') || null },
+        wIssues.length
+          ? el('span', { class: 'wk-bad' }, '확인 ' + wIssues.length + '건')
+          : el('span', { class: 'wk-ok' }, '✓ 규칙 충족')));
+
+      const grid = el('div', { class: 'wgrid' });
+      const place = (node, gc, gr) => {
+        node.style.setProperty('--gc', String(gc));
+        node.style.setProperty('--gr', String(gr));
+        grid.append(node);
+      };
+      place(el('div', { class: 'corner' },
+        el('span', { class: 'ctype-l' }, '타입'),
+        el('span', { class: 'ctype-v' }, week.type ? week.type.order : '–', week.type ? el('span', { class: 'ctype-d' }, '·' + DOW[week.type.day]) : null)), 1, 1);
+      place(labelCell('s-am', '오전', state.times.A), 1, 2);
+      place(labelCell('s-pm', '오후', state.times.P), 1, 3);
+      place(labelCell('s-off', '휴무', ''), 1, 4);
+
+      for (const i of WEEK) {
+        const d = addDays(first, i);
+        const dow = dowOf(d);
+        const iso = toIso(d);
+        const out = d.getMonth() !== view.m;
+        const by = { A: [], P: [], O: [], L: [] };
+        for (const id of PIDS) by[get(id, d)].push(id);
+        const lv = state.leaves[iso] || {};
+        const dayIssues = wIssues.filter((x) => x.date === iso && x.rule !== 'five' && x.rule !== 'all');
+        const o = state.overrides[iso];
+        const adjusted = !!o && PIDS.some((id) => o[id] && o[id] !== week.pattern[id][dow]);
+        const pre = !!state.startDate && iso < state.startDate;
+        const cls = (base) => base + (out || pre ? ' out' : '') + (iso === todayIso ? ' today' : '');
+        const said = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[dow] + '요일';
+        const head = el(canEdit ? 'button' : 'div', {
+          class: cls('dhead'), type: canEdit ? 'button' : null, 'data-date': iso, 'data-d': i + 1,
+          'aria-label': canEdit ? said + ' 근무 조정' : null,
+          title: (canEdit && dayIssues.map(issueText).join('\n')) || null,
+        },
+          el('span', { class: 'dline' },
+            el('span', { class: 'dnum' }, out ? (d.getMonth() + 1) + '.' + d.getDate() : d.getDate()),
+            el('span', { class: 'dwk' }, DOW[dow])),
+          el('span', { class: 'tags' },
+            pre ? el('span', { class: 'tag t-adj' }, '시작 전') : null,
+            by.L.length ? el('span', { class: 'tag t-leave' }, '휴가') : null,
+            by.O.length + by.L.length === 0 ? el('span', { class: 'tag t-all' }, '전원 근무') : null,
+            by.O.length + by.L.length === 0 && note ? el('span', { class: 'tag t-all' }, note) : null,
+            adjusted ? el('span', { class: 'tag t-adj' }, '조정') : null,
+            canEdit && dayIssues.length ? el('span', { class: 'tag t-warn' }, '확인 ' + dayIssues.length) : null));
+        place(head, i + 2, 1);
+        const body = (shiftCls, ids, ghost, empty) => el('div', { class: cls('cell ' + shiftCls), 'data-date': iso, 'data-d': i + 1 },
+          ids.length ? ids.map((id) => chip(id, ghost)) : empty);
+        place(body('s-am', by.A, false, el('span', { class: 'gap' }, '근무자 없음')), i + 2, 2);
+        place(body('s-pm', by.P, false, el('span', { class: 'gap' }, '근무자 없음')), i + 2, 3);
+        const off = body('s-off', by.O, true, null);
+        for (const id of by.L) off.append(el('span', { class: 'chip ghost leave p-' + id }, nameOf(id) + ' ' + lv[id]));
+        place(off, i + 2, 4);
+      }
+      board.append(el('section', { class: 'week', 'aria-label': span }, bar, grid));
+    }
+  }
+
+  function renderCheck(issues, softPairs) {
+    const body = $('check-body');
+    body.textContent = '';
+    const rules = [
+      ['cover', '매일 오전·오후에 1명 이상'],
+      ['five', '3명 모두 주 5일 근무'],
+      ['all', '주 1회 3명 전원 근무'],
+      ['pair', state.pairSoft ? '휴무는 되도록 이틀 연속' : '휴무는 이틀 연속'],
+      ['rest', '오후 근무 다음 날은 오전 근무 없음'],
+    ];
+    if (state.maxRun > 0) rules.push(['run', '연속 근무는 ' + state.maxRun + '일까지']);
+    body.append(el('p', { class: 'verdict ' + (issues.length ? 'bad' : 'ok') },
+      issues.length ? '확인할 곳이 ' + issues.length + '건 있습니다' : (view.m + 1) + '월과 앞뒤 1주는 규칙을 모두 지킵니다'));
+    body.append(el('p', { class: 'sub' }, '앞 달 마지막 주와 다음 달 첫 주까지 이어서 점검합니다. 휴가는 근무일로 세고, 그날 빈 시간대와 연속 근무를 봅니다.'));
+    const ul = el('ul', { class: 'rules' });
+    for (const [rule, label] of rules) {
+      const n = issues.filter((i) => i.rule === rule).length;
+      const soft = rule === 'pair' && softPairs > 0;
+      ul.append(el('li', { class: n ? 'bad' : soft ? 'soft' : 'ok' },
+        el('span', { class: 'mark', 'aria-hidden': 'true' }, n ? '!' : soft ? '·' : '✓'),
+        el('span', null, label),
+        n ? el('span', { class: 'cnt' }, n + '건') : soft ? el('span', { class: 'cnt soft' }, '하루 휴무 ' + softPairs + '번') : null));
+    }
+    body.append(ul);
+    if (!issues.length) return;
+    const list = el('ul', { class: 'issues' });
+    for (const i of issues.slice(0, 12)) {
+      const daily = i.rule !== 'five' && i.rule !== 'all';
+      list.append(el('li', null, daily && !store.readOnly
+        ? el('button', { type: 'button', class: 'it', 'data-date': i.date }, issueText(i))
+        : el('span', { class: 'it' }, issueText(i))));
+    }
+    if (issues.length > 12) list.append(el('li', { class: 'more' }, '외 ' + (issues.length - 12) + '건'));
+    body.append(list);
+    if (!store.readOnly && issues.some((i) => i.rule === 'run')) {
+      body.append(el('p', { class: 'sub' }, '쉬는 날이 앞 주보다 늦어지면 그만큼 연속 근무가 길어집니다. 전원 근무 요일을 옮기면 줄일 수 있고, 한도는 아래 근무자와 기준에서 바꿉니다.'));
+    }
+  }
+
+  function renderPatterns() {
+    const anchor = state.allDay;
+    const order = fromAnchor(anchor);
+    const base = typeOf(anchor, state.pattern);
+    $('pattern-sub').textContent = '타입은 쉬는 순서(A~D)와 전원 근무 요일을 합친 것입니다. 주마다 근무표 위에서 고르고, 고르지 않은 주는 기본 타입을 따릅니다.';
+    $('start-sub').textContent = '한 주는 일요일에 시작하고, 전원 근무는 월~금 중 하루를 고릅니다. 토·일 묶음은 토요일과 다음 날 일요일에 이어 쉽니다.';
+    const box = $('patterns');
+    box.textContent = '';
+
+    // 기본 타입: 고르기 + 미리 보기
+    const p = state.pattern;
+    const mini = el('div', { class: 'mini', 'aria-hidden': 'true' }, el('span', { class: 'mh' }), order.map((d) => el('span', { class: 'mh' }, DOW[d])));
+    for (const sh of ['A', 'P']) {
+      const band = sh === 'A' ? 'am' : 'pm';
+      mini.append(el('span', { class: 'ml ' + band }, SHIFT[sh]));
+      for (const d of order) {
+        mini.append(el('span', { class: 'mc ' + band }, PIDS.filter((id) => p[id][d] === sh).map((id) => el('i', { class: 'dot p-' + id }))));
+      }
+    }
+    const offs = el('div', { class: 'poff' });
+    for (const id of PIDS) {
+      offs.append(el('span', { class: 'pk' }, el('i', { class: 'dot p-' + id }), nameOf(id)), el('span', { class: 'pv' }, offDays(p[id], anchor) + ' 휴무'));
+    }
+    box.append(el('div', { class: 'tbase' },
+      el('p', { class: 'tcap' }, '기본 타입', el('b', { id: 'base-code' }, base ? typeCode(base) : '직접 지정')),
+      el('div', { class: 'tpick' }, typeButtons('base', p, true, null, null)),
+      mini, offs));
+
+    // 타입 읽는 법
+    const who = el('div', { class: 'tkey' }, el('p', { class: 'tcap' }, '쉬는 순서'));
+    for (const o of Object.keys(ORDERS)) {
+      who.append(el('p', { class: 'trow' }, el('span', { class: 'tbadge' }, o),
+        ORDERS[o].map((id, i) => [i ? el('span', { class: 'tarrow', 'aria-hidden': 'true' }, '→') : null, el('span', null, nameOf(id))])));
+    }
+    const when = el('div', { class: 'tkey' }, el('p', { class: 'tcap' }, '전원 근무 요일별 휴무 묶음 (순서의 첫째 / 둘째 / 셋째)'));
+    for (const pos of XPOS) {
+      when.append(el('p', { class: 'trow' }, el('span', { class: 'tbadge day' }, DOW[(anchor + pos) % 7]),
+        el('span', null, slotsFor(pos).map((slot) => slot.map((k) => DOW[(anchor + k) % 7]).join('·')).join(' / '))));
+    }
+    box.append(who, when);
+  }
+
+  function syncInputs() {
+    const set = (id, v) => { const n = $(id); if (document.activeElement !== n && n.value !== v) n.value = v; };
+    set('name-am', state.names.am);
+    set('name-pm', state.names.pm);
+    set('name-sw', state.names.sw);
+    set('time-am', state.times.A);
+    set('time-pm', state.times.P);
+    set('all-note', state.note);
+    set('max-run', String(state.maxRun));
+    set('start-date', state.startDate);
+    if ($('pair-soft').checked !== state.pairSoft) $('pair-soft').checked = state.pairSoft;
+    if (!$('auto-from').value) $('auto-from').value = toIso(addDays(weekStartOf(new Date(), state.allDay), 7));
+  }
+
+  /* 한 바퀴(cycle) 동안의 사람별 주말 근무 일수 */
+  function cycleWeekend(a) {
+    const seq = fromAnchor(state.allDay);
+    const out = {};
+    for (const id of PIDS) {
+      out[id] = 0;
+      for (const key of a.cycle) { const p = patternOfKey(key)[id]; out[id] += a.len * ((p[seq[0]] !== 'O' ? 1 : 0) + (p[seq[6]] !== 'O' ? 1 : 0)); }
+    }
+    return out;
+  }
+  const weekdayName = (d) => DOW[d] + '요일';
+  /* 배정 현황: 이번 주 근무표가 어떤 모양인지, 언제 무엇으로 바뀌는지 풀어 쓴다 */
+  function renderAssign() {
+    const box = $('assign');
+    box.textContent = '';
+    const first = weekStartOf(new Date(), state.allDay);
+    const keyAt = (w) => patternKey(weekPattern(state, addDays(first, w * 7)));
+    const cur = keyAt(0);
+    let back = 0;
+    while (back < 26 && keyAt(-back - 1) === cur && !(state.startDate && toIso(addDays(first, -back * 7 - 1)) < state.startDate)) back++;
+    let ahead = 1;
+    while (ahead <= 26 && keyAt(ahead) === cur) ahead++;
+    const col = (title, from, to, pattern, src) => {
+      const t = typeOf(state.allDay, pattern);
+      const rows = el('div', { class: 'as-rows' });
+      for (const id of PIDS) rows.append(chip(id), el('span', null, offDays(pattern[id], state.allDay) + ' 휴무'));
+      const note = state.note.trim();
+      return el('div', { class: 'as-col' },
+        el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(from) + (to ? ' ~ ' + dayLabel(to) : '부터')),
+          src ? el('span', { class: 'metag' }, src) : null),
+        rows,
+        t ? el('p', { class: 'as-all' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), ' · 그날 ' + SHIFT[t.duo] + ' 2명' + (note ? ' · ' + note : ''))
+          : el('p', { class: 'as-all' }, '직접 조정한 근무표입니다'));
+    };
+    const srcOf = (d) => { const w = weekType(state, d); return w.own ? '직접 수정' : w.auto ? '자동 배정' : '기본 타입'; };
+    const cols = el('div', { class: 'as-cols' },
+      col('지금 근무표', state.startDate && toIso(addDays(first, -back * 7)) < state.startDate ? fromIso(state.startDate) : addDays(first, -back * 7), ahead <= 26 ? addDays(first, ahead * 7 - 1) : null, weekPattern(state, first), srcOf(first)));
+    if (ahead <= 26) {
+      const nextFirst = addDays(first, ahead * 7);
+      let more = 1;
+      while (more <= 26 && keyAt(ahead + more) === keyAt(ahead)) more++;
+      cols.append(col('다음 근무표', nextFirst, more <= 26 ? addDays(nextFirst, more * 7 - 1) : null, weekPattern(state, nextFirst), srcOf(nextFirst)));
+    } else {
+      cols.append(el('div', { class: 'as-col' }, el('p', { class: 'nhead' }, el('b', null, '다음 근무표')),
+        el('p', { class: 'as-all' }, '앞으로 6개월 동안 같은 근무표가 이어집니다.')));
+    }
+    box.append(el('h2', { id: 'assign-h' }, '배정 현황'), cols);
+    const a = state.auto;
+    if (a) {
+      const wk = cycleWeekend(a);
+      const total = a.cycle.length * a.len;
+      const same = new Set(PIDS.map((id) => wk[id])).size === 1;
+      box.append(el('p', { class: 'sub' }, '자동 배정: ' + md(fromIso(a.from)) + '부터 ' + (a.len === 1 ? '매주' : a.len + '주마다') + ' 쉬는 요일과 전원 근무 요일이 바뀌고, ' + total + '주에 한 바퀴 돕니다. '
+        + '한 바퀴 동안 주말 근무는 ' + (same ? '세 사람 모두 ' + wk.am + '일로 같습니다.' : PIDS.map((id) => nameOf(id) + ' ' + wk[id] + '일').join(' · ') + '입니다.')));
+    } else {
+      box.append(el('p', { class: 'sub' }, '자동 배정이 꺼져 있어, 따로 바꾼 주를 빼면 같은 근무표가 매주 이어집니다.'));
+    }
+  }
+  function renderAutoPanel() {
+    const a = state.auto;
+    $('auto-state').textContent = a
+      ? '켜짐 · ' + md(fromIso(a.from)) + '부터 ' + (a.len === 1 ? '매주' : a.len + '주마다') + ' 바뀌고 ' + (a.cycle.length * a.len) + '주에 한 바퀴 돕니다.'
+      : '꺼짐 · 켜면 쉬는 요일과 전원 근무 요일이 주기마다 바뀌고, 주말 근무가 세 사람에게 고르게 돌아갑니다.';
+    $('auto-run').textContent = a ? '다시 짜기' : '자동 배정 시작';
+    $('auto-off').hidden = !a;
+  }
+
+  /* 근무자와 Google 계정 연결(관리자). 이름은 저장하지 않고 볼 때마다 다시 찾는다 */
+  function renderAccounts() {
+    const box = $('acct');
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // 찾는 중에는 그대로 둔다
+    box.textContent = '';
+    box.append(el('p', { class: 'tcap' }, '계정 연결'),
+      el('p', { class: 'sub' }, store.user
+        ? '근무자의 회사 Google 계정 이메일을 연결하면, 그 사람이 로그인했을 때 자기 근무가 맨 앞에 보입니다.'
+        : '로그인한 뒤에 연결할 수 있습니다.'));
+    if (!store.user) return;
+    const linked = [];
+    for (const id of PIDS) {
+      const acc = state.accounts[id];
+      if (acc) linked.push(acc);
+      box.append(el('div', { class: 'acct-row' }, chip(id),
+        el('span', { class: 'acct-who', 'data-acc': acc || null }, acc ? (acc === store.uid ? '내 계정' : '연결됨') : '연결 안 됨'),
+        acc ? el('button', { type: 'button', class: 'wreset', 'data-unlink': id }, '해제')
+          : el('button', { type: 'button', class: 'wreset', 'data-pick': id }, store.pickFor === id ? '닫기' : '이메일 연결')));
+      if (store.pickFor === id && !acc) {
+        box.append(el('div', { class: 'field' },
+          el('label', { for: 'acct-q' }, nameOf(id) + '의 Google 계정 이메일'),
+          el('input', { id: 'acct-q', type: 'email', maxlength: 100, placeholder: 'name@tpzstudio.com', autocomplete: 'off' })),
+          el('div', { class: 'acct-hits', id: 'acct-hits' }));
+      }
+    }
+    if (linked.length) {
+      store.user.profiles(linked).then((ps) => {
+        for (const n of box.querySelectorAll('[data-acc]')) {
+          const pr = ps && ps[n.getAttribute('data-acc')];
+          if (pr && pr.name) n.textContent = pr.name + (pr.isMe ? ' (나)' : '');
+        }
+      }, () => {});
+    }
+  }
+  function showHits(q) {
+    if (!store.user || !store.pickFor) return;
+    const role = store.pickFor;
+    store.user.search(q).then((hits) => {
+      const box = $('acct-hits');
+      if (!box || store.pickFor !== role) return;
+      box.textContent = '';
+      if (!hits || !hits.length) { box.append(el('span', { class: 'sub' }, q ? '이메일을 끝까지 입력하면 연결 버튼이 나옵니다.' : '이메일을 입력해 주세요.')); return; }
+      for (const h of hits) box.append(el('button', { type: 'button', class: 'btn', 'data-hit': h.id }, h.name));
+    }, () => {});
+  }
+
+  function renderStatus() {
+    const n = $('sync');
+    let text = '자동 저장됨';
+    let cls = 'ok';
+    if (store.dead) { text = '저장소 연결이 끊겼습니다. 페이지를 다시 열면 이어집니다'; cls = 'err'; }
+    else if (store.mode === 'local') { text = !hosted ? '이 브라우저에만 저장됩니다' : store.hasData ? '저장된 근무표에 연결하지 못했습니다. 마지막으로 불러온 내용이라 최신이 아닐 수 있습니다' : '저장된 근무표에 연결하지 못했습니다'; cls = hosted ? 'err' : ''; }
+    else if (!store.synced) { text = store.slow ? '저장소에 아직 연결되지 않았습니다. 최신 내용이 아닐 수 있습니다' : '근무표 불러오는 중'; cls = ''; }
+    else if (store.readOnly) { text = '보기 전용'; cls = 'ok'; }
+    else if (store.failed) { text = '저장하지 못했습니다'; cls = 'err'; }
+    else if (store.saving || store.dirty) { text = '저장 중'; cls = ''; }
+    if (state.updated && store.synced && !store.dead && !store.failed && !(store.saving || store.dirty)) {
+      const u = new Date(state.updated);
+      text += ' · 최종 수정 ' + md(u) + ' ' + pad2(u.getHours()) + ':' + pad2(u.getMinutes());
+    }
+    n.className = 'sync ' + cls;
+    n.textContent = text;
+    if (store.failed && !store.readOnly && !store.dead) {
+      const retry = el('button', { type: 'button', id: 'btn-retry' }, '다시 저장');
+      retry.addEventListener('click', () => flush(false));
+      n.append(' ', retry);
+    }
+  }
+
+  function renderLeaves() {
+    const who = $('lv-who');
+    const kind = $('lv-kind');
+    if (!kind.options.length) KINDS.forEach((k) => kind.append(el('option', { value: k }, k)));
+    const keep = who.value;
+    who.textContent = '';
+    PIDS.forEach((id) => who.append(el('option', { value: id }, nameOf(id))));
+    if (keep) who.value = keep;
+    const box = $('lv-list');
+    box.textContent = '';
+    const prefix = view.y + '-' + pad2(view.m + 1);
+    const rows = [];
+    for (const iso of Object.keys(state.leaves).sort()) {
+      if (!iso.startsWith(prefix)) continue;
+      for (const id of PIDS) if (state.leaves[iso][id]) rows.push([iso, id, state.leaves[iso][id]]);
+    }
+    box.append(el('p', { class: 'tcap' }, (view.m + 1) + '월 휴가', el('b', null, rows.length + '건')));
+    if (rows.length) {
+      const ul = el('ul', { class: 'lv-rows' });
+      for (const [iso, id, k] of rows) {
+        const d = fromIso(iso);
+        ul.append(el('li', null,
+          el('span', { class: 'lv-day' }, md(d) + '(' + DOW[dowOf(d)] + ')'),
+          chip(id), el('span', { class: 'lv-kind' }, k),
+          store.readOnly ? null : el('button', { type: 'button', class: 'wreset lv-del', 'data-date': iso, 'data-pid': id, 'aria-label': md(d) + ' ' + nameOf(id) + ' 휴가 지우기' }, '지우기')));
+      }
+      box.append(ul);
+    }
+    // 올해 사용한 휴가
+    const year = String(view.y);
+    const used = {};
+    for (const iso of Object.keys(state.leaves)) {
+      if (!iso.startsWith(year)) continue;
+      for (const id of PIDS) {
+        const k = state.leaves[iso][id];
+        if (!k) continue;
+        used[id] = used[id] || {};
+        used[id][k] = (used[id][k] || 0) + 1;
+      }
+    }
+    const sum = el('div', { class: 'tkey' }, el('p', { class: 'tcap' }, view.y + '년 사용'));
+    for (const id of PIDS) {
+      const u = used[id] || {};
+      const txt = KINDS.filter((k) => u[k]).map((k) => k + ' ' + u[k] + '일').join(' · ') || '없음';
+      sum.append(el('p', { class: 'trow' }, chip(id), el('span', { class: 'lv-kind' }, txt)));
+    }
+    box.append(sum);
+  }
+
+  function renderAll() {
+    const range = monthWeeks(view.y, view.m, state.allDay);
+    // 앞 달 마지막 주와 다음 달 첫 주까지 이어서 점검한다(근무판 밖 주는 week가 -1, range.weeks)
+    const found = fromStart(audit(get, addDays(range.start, -7), range.weeks + 2, state.maxRun), state.startDate, state.maxRun)
+      .map((i) => Object.assign({}, i, { week: i.week - 1 }));
+    const issues = state.pairSoft ? found.filter((i) => i.rule !== 'pair') : found;
+    const softPairs = found.length - issues.length;
+    const mineRole = store.uid ? (PIDS.find((id) => state.accounts[id] === store.uid) || '') : '';
+    if (mineRole !== store.autoMe) { store.autoMe = mineRole; if (mineRole) me = mineRole; }   // 연결된 본인 계정이면 자기 근무부터
+    renderLeaves();
+    renderNow();
+    renderAssign();
+    renderAutoPanel();
+    renderAccounts();
+    // 게시된 페이지에서 저장된 근무표를 한 번도 받지 못했으면 빈 기본 근무표 대신 안내를 보인다
+    const noData = hosted && !store.hasData;
+    document.body.classList.toggle('no-data', noData);
+    if (noData) {
+      const failed = store.mode === 'local' || store.dead || store.slow;
+      const blank = $('blank');
+      blank.textContent = '';
+      blank.append(el('b', null, failed ? '근무표를 불러오지 못했습니다' : '근무표 불러오는 중'),
+        failed ? '잠시 뒤 이 페이지를 다시 열어 주세요. 계속되면 관리자에게 알려 주세요.' : '');
+    }
+    document.body.classList.toggle('can-edit', !store.readOnly);
+    $('month-label').textContent = view.y + '년 ' + (view.m + 1) + '월';
+    $('lede').textContent = '3명이 주 5일씩 근무하고, 평일 중 하루는 모두 나옵니다.';
+    renderPeople(range);
+    renderBoard(range, issues);
+    renderCheck(issues, softPairs);
+    renderPatterns();
+    syncInputs();
+    renderStatus();
+  }
+
+  /* ── 저장 ── */
+  function commit(mutate) {
+    if (store.readOnly) return;
+    const next = JSON.parse(JSON.stringify(state));
+    mutate(next);
+    next.updated = new Date().toISOString();
+    state = normalize(next);
+    lsSet(LS_KEY, JSON.stringify(state));
+    if (store.mode !== 'local') {
+      store.dirty = true;
+      if (store.synced) scheduleSave();
+    }
+    renderAll();
+  }
+  function scheduleSave() {
+    clearTimeout(store.timer);
+    store.timer = setTimeout(() => flush(false), 600);
+  }
+  async function flush(isRetry) {
+    if (!store.ref || store.saving || !store.dirty || store.readOnly || store.dead) return;
+    store.saving = true;
+    store.dirty = false;
+    store.failed = false;
+    renderStatus();
+    const body = JSON.parse(JSON.stringify(state));
+    let retryLater = false;
+    let reverted = false;
+    try {
+      await store.ref.set(body);
+      store.remote = body;
+    } catch (e) {
+      const code = e && e.code;
+      if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked' || code === 'transform_error') {
+        // 쓸 권한이 없는 보기 → 저장돼 있던 내용으로 되돌리고 보기 전용으로 둔다
+        setReadOnly(true);
+        state = normalize(store.remote);
+        lsSet(LS_KEY, JSON.stringify(state));
+        reverted = true;
+      } else {
+        store.dirty = true;
+        if (isRetry) store.failed = true; else retryLater = true;
+      }
+    }
+    store.saving = false;
+    if (retryLater) setTimeout(() => flush(true), 700 + Math.random() * 900);
+    else if (store.dirty && !store.failed) scheduleSave();
+    if (reverted) renderAll(); else renderStatus();   // 저장만 끝났으면 화면은 그대로 둔다(포커스 유지)
+  }
+  function setReadOnly(on) {
+    store.readOnly = on;
+    lsSet(RO_KEY, on ? '1' : '0');
+  }
+
+  function onRemote(snap) {
+    const meta = snap.metadata || {};
+    if (snap.exists) {
+      const remote = normalize(snap.data());
+      store.remote = remote;
+      const first = !store.hasData;
+      store.hasData = true;
+      const busy = store.synced && (store.dirty || store.saving);   // 내 변경이 곧 저장되면 그쪽이 최신
+      if (!busy) {
+        store.dirty = false;                                        // 저장된 근무표가 기준이다
+        if (JSON.stringify(remote) !== JSON.stringify(state)) {
+          state = remote;
+          lsSet(LS_KEY, JSON.stringify(state));
+          renderAll();
+        } else if (first) renderAll();
+      } else if (first) renderAll();
+    }
+    if (!meta.fromCache && !store.synced) {
+      store.synced = true;
+      if (!snap.exists) {
+        if (store.dirty) scheduleSave();                // 방금 바꾼 내용이 첫 저장이 된다
+        else if (JSON.stringify(state) !== JSON.stringify(defaultState())) { state = defaultState(); renderAll(); }
+      }
+      renderStatus();
+    }
+  }
+
+  function connectWhenReady(tries) {
+    if (hasRuntime()) {
+      hosted = true;
+      if (store.mode === 'local') store.mode = 'pending';
+      if (lsGet(RO_KEY) === '1') store.readOnly = true;
+      renderAll();
+      connect();
+    } else if (tries < 6) {
+      setTimeout(() => connectWhenReady(tries + 1), 300 * (tries + 1));
+    }
+  }
+  async function connect() {
+    let db = null;
+    let user = null;
+    try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { /* 없는 것으로 본다 */ }
+    if (user) {
+      store.user = user;
+      try { store.uid = await user.id(); } catch (e) { store.uid = null; }
+      try {
+        const can = await user.can('data.write');
+        const admin = can === null && typeof user.canEdit === 'function' ? await user.canEdit() : null;
+        setReadOnly(can === false || admin === false);
+      } catch (e) { /* 알 수 없으면 입력을 그대로 두고, 거절된 저장이 판단한다 */ }
+    }
+    let ref = null;
+    try { if (db) ref = db.doc(DOC_PATH); } catch (e) { ref = null; }
+    if (!ref) { store.mode = 'local'; store.readOnly = true; renderAll(); return; }   // 저장소 없이 고치면 다른 사람에게 닿지 않는다
+    store.ref = ref;
+    store.mode = 'db';
+    renderAll();
+    const slow = setTimeout(() => { if (!store.synced) { store.slow = true; renderAll(); } }, 10000);
+    try {
+      ref.onSnapshot((snap) => {
+        if (!(snap.metadata && snap.metadata.fromCache)) { clearTimeout(slow); store.slow = false; }
+        onRemote(snap);
+      }, () => {
+        clearTimeout(slow);
+        store.dead = true;
+        store.readOnly = true;
+        renderAll();
+      });
+    } catch (e) {
+      clearTimeout(slow);
+      store.mode = 'local';
+      store.readOnly = true;
+      renderAll();
+    }
+  }
+
+  /* ── 날짜 조정 창 ── */
+  const dayDlg = $('day-dialog');
+  const copyDlg = $('copy-dialog');
+  const openDialog = (d) => { if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); };
+  const closeDialog = (d) => { if (typeof d.close === 'function') { if (d.open) d.close(); } else d.removeAttribute('open'); };
+  const baseOf = (id, d) => weekType(state, d).pattern[id][dowOf(d)];
+
+  function openDay(iso) {
+    if (store.readOnly) return;
+    const d = fromIso(iso);
+    draft = { iso, st: {}, kind: {} };
+    for (const id of PIDS) { draft.st[id] = statusAt(state, id, d); draft.kind[id] = (state.leaves[iso] || {})[id] || KINDS[0]; }
+    renderDialog();
+    openDialog(dayDlg);
+  }
+  function renderDialog() {
+    const d = fromIso(draft.iso);
+    $('dlg-title').textContent = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[dowOf(d)] + '요일';
+    const rows = $('dlg-rows');
+    rows.textContent = '';
+    for (const id of PIDS) {
+      const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': nameOf(id) + ' 근무' });
+      for (const sh of ALLOWED[id] + 'L') {
+        const rid = 'seg-' + id + '-' + sh;
+        const input = el('input', { type: 'radio', name: 'seg-' + id, id: rid, value: sh });
+        input.checked = draft.st[id] === sh;
+        if (sh === 'L' && baseOf(id, d) === 'O' && !(state.overrides[draft.iso] || {})[id]) input.disabled = true;
+        input.addEventListener('change', () => { draft.st[id] = sh; renderDialog(); });
+        seg.append(input, el('label', { for: rid }, SHIFT[sh]));
+      }
+      let kindSel = null;
+      if (draft.st[id] === 'L') {
+        kindSel = el('select', { id: 'kind-' + id, class: 'kind', 'aria-label': nameOf(id) + ' 휴가 종류' }, KINDS.map((k) => el('option', { value: k }, k)));
+        kindSel.value = draft.kind[id];
+        kindSel.addEventListener('change', () => { draft.kind[id] = kindSel.value; });
+      }
+      rows.append(el('div', { class: 'drow' },
+        el('span', { class: 'dwho' }, chip(id), (state.names[id] || '').trim() ? el('span', { class: 'role' }, ROLE[id]) : null),
+        el('span', { class: 'dctl' }, seg, kindSel)));
+    }
+    renderDialogCheck();
+  }
+  function renderDialogCheck() {
+    const d = fromIso(draft.iso);
+    const withDraft = (id, x) => (toIso(x) === draft.iso ? draft.st[id] : statusAt(state, id, x));
+    const found = fromStart(audit(withDraft, addDays(weekStartOf(d, state.allDay), -7), 3, state.maxRun), state.startDate, state.maxRun)
+      .filter((i) => !(state.pairSoft && i.rule === 'pair'));
+    const box = $('dlg-check');
+    box.textContent = '';
+    if (!found.length) {
+      box.append(el('p', { class: 'verdict ok' }, '이대로 적용하면 규칙을 모두 지킵니다'));
+    } else {
+      box.append(el('p', { class: 'verdict bad' }, '이대로 적용하면 확인할 곳이 ' + found.length + '건 생깁니다'));
+      const ul = el('ul', { class: 'issues' });
+      found.slice(0, 6).forEach((i) => ul.append(el('li', null, el('span', { class: 'it' }, issueText(i)))));
+      if (found.length > 6) ul.append(el('li', { class: 'more' }, '외 ' + (found.length - 6) + '건'));
+      box.append(ul);
+      // 이날 빈 시간대가 있으면, 쉬는 사람 중 그 시간대에 설 수 있는 사람을 제안한다
+      const gaps = found.filter((i) => i.rule === 'cover' && i.date === draft.iso);
+      const offers = [];
+      for (const g of gaps) for (const id of PIDS) if (draft.st[id] === 'O' && ALLOWED[id].includes(g.shift)) offers.push([id, g.shift]);
+      if (offers.length) {
+        box.append(el('div', { class: 'subs' }, el('span', { class: 'tlab' }, '대신 설 사람'),
+          offers.map(([id, sh]) => el('button', { type: 'button', class: 'btn sub-btn', 'data-pid': id, 'data-shift': sh }, nameOf(id) + ' ' + SHIFT[sh] + ' 근무로'))));
+      }
+    }
+    $('dlg-reset').disabled = PIDS.every((id) => draft.st[id] === baseOf(id, d));
+  }
+
+  function rosterText() {
+    const lines = ['[CS센터 근무표] ' + view.y + '년 ' + (view.m + 1) + '월'];
+    const times = [['오전', state.times.A.trim()], ['오후', state.times.P.trim()]].filter((t) => t[1]).map((t) => t[0] + ' ' + t[1]);
+    if (times.length) lines.push('근무 시간: ' + times.join(' / '));
+    const last = new Date(view.y, view.m + 1, 0).getDate();
+    for (let day = 1; day <= last; day++) {
+      const d = new Date(view.y, view.m, day);
+      if (day === 1 || dowOf(d) === state.allDay) {
+        const type = weekType(state, d).type;
+        lines.push('[' + md(weekStartOf(d, state.allDay)) + ' 주' + (type ? ' · 타입 ' + typeCode(type) : '') + ']');
+      }
+      const by = { A: [], P: [], O: [], L: [] };
+      const lv = state.leaves[toIso(d)] || {};
+      for (const id of PIDS) { const st = get(id, d); by[st].push(st === 'L' ? nameOf(id) + '(' + lv[id] + ')' : nameOf(id)); }
+      lines.push(md(d) + '(' + DOW[dowOf(d)] + ') 오전 ' + (by.A.join('·') || '없음') + ' / 오후 ' + (by.P.join('·') || '없음')
+        + (by.O.length ? ' / 휴무 ' + by.O.join('·') : '') + (by.L.length ? ' / 휴가 ' + by.L.join('·') : '') + (by.O.length + by.L.length ? '' : ' / 전원 근무'));
+    }
+    return lines.join('\n');
+  }
+
+  function wire() {
+    const move = (n) => {
+      const d = new Date(view.y, view.m + n, 1);
+      view.y = d.getFullYear();
+      view.m = d.getMonth();
+      renderAll();
+    };
+    $('btn-prev').addEventListener('click', () => move(-1));
+    $('btn-next').addEventListener('click', () => move(1));
+    $('btn-today').addEventListener('click', () => {
+      const t = new Date();
+      view.y = t.getFullYear();
+      view.m = t.getMonth();
+      renderAll();
+      const head = $('board').querySelector('.dhead.today');
+      if (head) head.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+    $('now').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-me]');
+      if (!b) return;
+      const id = b.getAttribute('data-me');
+      me = me === id ? '' : id;
+      lsSet(ME_KEY, me);
+      renderAll();
+      const again = $('now').querySelector('[data-me="' + id + '"]');
+      if (again) again.focus();
+    });
+
+    $('btn-copy').addEventListener('click', () => {
+      const text = rosterText();
+      const btn = $('btn-copy');
+      const done = () => { btn.textContent = '복사됨'; setTimeout(() => { btn.textContent = '근무표 복사'; }, 1600); };
+      const manual = () => { $('copy-text').value = text; openDialog(copyDlg); $('copy-text').focus(); $('copy-text').select(); };
+      try { navigator.clipboard.writeText(text).then(done, manual); } catch (e) { manual(); }
+    });
+    $('copy-x').addEventListener('click', () => closeDialog(copyDlg));
+
+    const openFrom = (e) => {
+      const t = e.target.closest('[data-date]');
+      if (t) openDay(t.getAttribute('data-date'));
+    };
+    // 타입 버튼: 그 주(또는 기본 타입)의 순서·전원 근무 요일·2명 시간대 중 하나를 바꾼다
+    const pickFrom = (e) => {
+      const b = e.target.closest('.tbtn');
+      if (!b) return false;
+      const scope = b.getAttribute('data-week');
+      const kind = b.getAttribute('data-kind');
+      const val = b.getAttribute('data-val');
+      commit((s) => {
+        const anchor = s.allDay;
+        const first = scope === 'base' ? null : fromIso(scope);
+        const cur = typeOf(anchor, first ? weekPattern(s, first) : s.pattern) || typesFor(anchor)[0];
+        const picked = pickType(anchor,
+          kind === 'order' ? val : cur.order,
+          kind === 'day' ? Number(val) : cur.pos,
+          kind === 'duo' ? val : cur.duo,
+          first ? weekPattern(s, addDays(first, -7)) : null,
+          first ? weekPattern(s, addDays(first, 7)) : null,
+          s.maxRun, kind === 'duo');
+        if (!picked) return;
+        if (first) s.weeks[scope] = picked.key; else s.pattern = Object.assign({}, picked.pattern);
+      });
+      const again = document.querySelector('.tbtn[data-week="' + scope + '"][data-kind="' + kind + '"][data-val="' + val + '"]');
+      if (again) again.focus();
+      return true;
+    };
+    $('board').addEventListener('click', (e) => {
+      if (pickFrom(e)) return;
+      const reset = e.target.closest('.wreset');
+      if (reset) {                                  // 넣은 타입을 빼고 기본 타입으로
+        const week = reset.getAttribute('data-week');
+        commit((s) => { delete s.weeks[week]; });
+        const again = $('board').querySelector('.tbtn.on[data-week="' + week + '"]');
+        if (again) again.focus();
+      } else {
+        openFrom(e);
+      }
+    });
+    $('patterns').addEventListener('click', pickFrom);
+    $('check-body').addEventListener('click', openFrom);
+    $('lv-add').addEventListener('click', () => {
+      const id = $('lv-who').value;
+      const kind = $('lv-kind').value;
+      const from = $('lv-from').value;
+      const to = $('lv-to').value || from;
+      const msg = $('lv-msg');
+      if (!isDate(from) || !isDate(to) || to < from) { msg.textContent = '시작일과 종료일을 확인해 주세요. 종료일은 시작일과 같거나 뒤여야 합니다.'; return; }
+      let res = { added: 0, skipped: 0 };
+      commit((s) => { res = addLeaveRange(s, id, from, to, kind); });
+      msg.textContent = res.added
+        ? nameOf(id) + ' 근무일 ' + res.added + '일에 ' + kind + '을(를) 넣었습니다' + (res.skipped ? ' (원래 쉬는 날 ' + res.skipped + '일 제외)' : '') + '. 빈 시간대는 규칙 점검에서 확인하세요.'
+        : '그 기간은 ' + nameOf(id) + '의 원래 쉬는 날이라 넣을 휴가가 없습니다.';
+      const d = fromIso(from);
+      if (d.getFullYear() !== view.y || d.getMonth() !== view.m) { view.y = d.getFullYear(); view.m = d.getMonth(); renderAll(); }
+    });
+    $('lv-list').addEventListener('click', (e) => {
+      const b = e.target.closest('.lv-del');
+      if (!b) return;
+      const iso = b.getAttribute('data-date');
+      const id = b.getAttribute('data-pid');
+      commit((s) => { if (s.leaves[iso]) { delete s.leaves[iso][id]; if (!Object.keys(s.leaves[iso]).length) delete s.leaves[iso]; } });
+    });
+
+    $('pair-soft').addEventListener('change', (e) => {
+      const on = e.target.checked;
+      commit((s) => { s.pairSoft = on; });
+    });
+    $('acct').addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-pick]');
+      const unlink = e.target.closest('[data-unlink]');
+      const hit = e.target.closest('[data-hit]');
+      if (pick) {
+        const id = pick.getAttribute('data-pick');
+        store.pickFor = store.pickFor === id ? '' : id;
+        renderAccounts();
+        const q = $('acct-q');
+        if (q) { q.focus(); showHits(''); }
+      } else if (unlink) {
+        const id = unlink.getAttribute('data-unlink');
+        commit((s) => { s.accounts[id] = ''; });
+      } else if (hit) {
+        const id = store.pickFor;
+        const acc = hit.getAttribute('data-hit');
+        store.pickFor = '';
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        commit((s) => { for (const x of PIDS) if (s.accounts[x] === acc) s.accounts[x] = ''; s.accounts[id] = acc; });
+      }
+    });
+    $('acct').addEventListener('input', (e) => { if (e.target.id === 'acct-q') showHits(e.target.value.trim()); });
+    $('auto-run').addEventListener('click', () => {
+      const out = $('auto-out');
+      const from = $('auto-from').value;
+      out.textContent = '';
+      if (!isDate(from)) { out.append(el('p', { class: 'sub' }, '시작 주를 골라 주세요.')); return; }
+      const start = weekStartOf(fromIso(from), state.allDay);
+      const startIso = toIso(start);
+      const len = Number($('auto-len').value);
+      const before = state.startDate && toIso(addDays(start, -1)) < state.startDate ? null : weekPattern(state, addDays(start, -7));
+      // 9묶음이면 세 사람의 주말 근무가 똑같아지면서 끝이 처음으로 깨끗이 이어지는 순환이 나온다
+      let plan = null;
+      for (const blocks of [9, 12, 6]) {
+        const p = autoPlan({ anchor: state.allDay, prev: before, blocks, len, maxRun: state.maxRun, soft: state.pairSoft, cyclic: true, budget: 900 });
+        if (p && (!plan || p.clash * 1000 + p.range * 10 + p.pairs < plan.clash * 1000 + plan.range * 10 + plan.pairs)) plan = p;
+        if (plan && !plan.clash && !plan.range && !plan.pairs) break;
+      }
+      if (!plan) {
+        out.append(el('p', { class: 'verdict bad' }, '이 조건으로는 돌릴 수 있는 순환이 없습니다'),
+          el('p', { class: 'sub' }, '연속 근무 한도를 6일 이상으로 두거나, 휴무가 하루씩 떨어지는 것을 허용하면 순환이 생깁니다.'));
+        return;
+      }
+      commit((s) => {
+        for (const k of Object.keys(s.weeks)) if (k >= startIso) delete s.weeks[k];
+        s.auto = { from: startIso, len, cycle: plan.types.map((t) => t.key) };
+      });
+      view.y = addDays(start, 6).getFullYear();
+      view.m = addDays(start, 6).getMonth();
+      renderAll();
+      const span = Math.max(...PIDS.map((id) => plan.weekend[id])) - Math.min(...PIDS.map((id) => plan.weekend[id]));
+      out.append(
+        el('p', { class: 'verdict ok' }, md(start) + '부터 자동 배정을 시작했습니다'),
+        el('p', { class: 'sub' }, '한 바퀴 ' + (plan.types.length * len) + '주 동안 주말 근무: ' + PIDS.map((id) => nameOf(id) + ' ' + plan.weekend[id] + '일').join(' · ')
+          + (span ? ' (차이 ' + span + '일)' : ' (같음)') + (plan.pairs ? '. 근무표가 바뀌는 주에 하루만 떨어진 휴무가 있습니다.' : '.')
+          + (plan.clash ? ' 바로 앞 주와 이어지는 곳은 규칙 점검에서 확인해 주세요.' : '')));
+      const ul = el('ul', { class: 'auto-rows' });
+      plan.types.forEach((t, b) => {
+        ul.append(el('li', null, el('span', null, md(addDays(start, b * len * 7)) + '~'), el('b', null, typeCode(t)),
+          el('span', null, PIDS.map((id) => offDays(t.pattern[id], state.allDay)).join(' / '))));
+      });
+      out.append(ul, el('p', { class: 'sub' }, '휴무 요일 순서: ' + PIDS.map(nameOf).join(' / ') + '. 이 순서가 끝나면 처음부터 다시 돕니다. 다시 짜기를 누르면 다른 순환으로 바뀝니다.'));
+    });
+    $('auto-off').addEventListener('click', () => {
+      commit((s) => { s.auto = null; });
+      $('auto-out').textContent = '';
+      $('auto-out').append(el('p', { class: 'sub' }, '자동 배정을 껐습니다. 직접 넣은 주가 아니면 기본 타입을 따릅니다.'));
+    });
+
+    $('start-date').addEventListener('change', (e) => {
+      const v = e.target.value;
+      commit((s) => { s.startDate = v; });
+    });
+    $('max-run').addEventListener('change', (e) => {
+      const limit = Number(e.target.value);
+      commit((s) => { s.maxRun = limit; });
+    });
+
+    const bind = (id, put) => $(id).addEventListener('input', (e) => { const v = e.target.value; commit((s) => put(s, v)); });
+    bind('name-am', (s, v) => { s.names.am = v; });
+    bind('name-pm', (s, v) => { s.names.pm = v; });
+    bind('name-sw', (s, v) => { s.names.sw = v; });
+    bind('time-am', (s, v) => { s.times.A = v; });
+    bind('time-pm', (s, v) => { s.times.P = v; });
+    bind('all-note', (s, v) => { s.note = v; });
+
+    $('dlg-x').addEventListener('click', () => closeDialog(dayDlg));
+    $('dlg-cancel').addEventListener('click', () => closeDialog(dayDlg));
+    $('dlg-reset').addEventListener('click', () => {
+      const d = fromIso(draft.iso);
+      for (const id of PIDS) draft.st[id] = baseOf(id, d);
+      renderDialog();
+    });
+    $('dlg-check').addEventListener('click', (e) => {
+      const b = e.target.closest('.sub-btn');
+      if (!b) return;
+      draft.st[b.getAttribute('data-pid')] = b.getAttribute('data-shift');
+      renderDialog();
+    });
+    $('dlg-apply').addEventListener('click', () => {
+      const iso = draft.iso;
+      const d = fromIso(iso);
+      const picked = Object.assign({}, draft.st);
+      const kinds = Object.assign({}, draft.kind);
+      commit((s) => {
+        const o = {};
+        const lv = {};
+        const base = weekType(s, d).pattern;
+        for (const id of PIDS) {
+          if (picked[id] === 'L') {
+            lv[id] = kinds[id];
+            const keep = (s.overrides[iso] || {})[id];         // 근무로 바꿔 둔 날에 휴가를 넣으면 그 근무를 유지한다
+            if (keep && keep !== 'O') o[id] = keep;
+          } else if (picked[id] !== base[id][dowOf(d)]) o[id] = picked[id];
+        }
+        if (Object.keys(o).length) s.overrides[iso] = o; else delete s.overrides[iso];
+        if (Object.keys(lv).length) s.leaves[iso] = lv; else delete s.leaves[iso];
+      });
+      closeDialog(dayDlg);
+      const head = $('board').querySelector('button.dhead[data-date="' + iso + '"]');
+      if (head) head.focus();
+    });
+    for (const d of [dayDlg, copyDlg]) d.addEventListener('click', (e) => { if (e.target === d) closeDialog(d); });
+  }
+
+  function boot() {
+    const cached = lsGet(LS_KEY);
+    if (cached) { try { state = normalize(JSON.parse(cached)); store.hasData = true; } catch (e) { state = defaultState(); } }
+    const savedMe = lsGet(ME_KEY);
+    if (PIDS.includes(savedMe)) me = savedMe;
+    wire();
+    renderAll();
+    connectWhenReady(0);
+    // 새 버전이 게시돼도 보고 있던 달을 유지한다
+    const hot = window.claude && window.claude.hot;
+    if (hot) {
+      const restore = (saved) => {
+        if (saved && Number.isInteger(saved.y) && Number.isInteger(saved.m) && saved.m >= 0 && saved.m <= 11) {
+          view.y = saved.y;
+          view.m = saved.m;
+          renderAll();
+        }
+      };
+      try { if (typeof hot.snapshot === 'function') hot.snapshot(() => ({ y: view.y, m: view.m })); } catch (e) { /* 선택 기능 */ }
+      try { if (typeof hot.ready === 'function') hot.ready(restore); else restore(hot.data); } catch (e) { /* 선택 기능 */ }
+    }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

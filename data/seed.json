@@ -1,0 +1,1 @@
+{"allDay": 6, "leaves": {}, "maxRun": 6, "names": {"am": "", "pm": "", "sw": ""}, "note": "대청소", "overrides": {}, "pattern": {"am": "OAAAAAO", "pm": "PPOOPPP", "sw": "AAPPOOA"}, "startDate": "2026-12-01", "times": {"A": "08:30~17:30", "P": "14:00~23:00"}, "v": 2, "weeks": {"2026-12-13": "OAAAAAO|POOPPPP|APPPOOA"}}
