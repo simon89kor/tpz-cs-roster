@@ -233,6 +233,7 @@ h1 em { font-style: normal; color: var(--green); }
   text-decoration: underline; text-underline-offset: 2px;
 }
 .tfix { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.need-me .now .ncard:not(.mine), .need-me #assign, .need-me #people, .need-me section[aria-labelledby="leave-h"] { display: none; }
 .wsum { font-size: 13px; font-weight: 700; }
 .wsum small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .wpick {
@@ -754,6 +755,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     can: async (name) => { try { return name === 'data.write' ? (await first).me.isAdmin : false; } catch (e) { return false; } },
     canEdit: async () => { try { return (await first).me.isAdmin; } catch (e) { return false; } },
     id: async () => { try { return (await first).me.email; } catch (e) { return null; } },
+    name: async () => { try { return (await first).me.name || ''; } catch (e) { return ''; } },
     profiles: async (ids) => { const out = {}; for (const i of [].concat(ids)) out[i] = { id: i, name: i, isMe: false }; return out; },
     search: async (q) => { const e = String(q || '').trim().toLowerCase(); return isEmail(e) ? [{ id: e, name: e }] : []; },
   };
@@ -1468,7 +1470,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const mine = el('article', { class: 'ncard mine' + (me ? ' on' : '') },
       el('p', { class: 'nhead' }, el('b', null, me ? nameOf(me) + '님 근무' : '내 근무'),
         me && me === store.autoMe ? el('span', { class: 'metag' }, '내 계정') : null,
-        el('span', null, me ? '오늘부터 2주' : '이름을 누르면 내 근무만 모아 봅니다')),
+        el('span', null, me ? '오늘부터 2주' : store.readOnly ? '본인 이름을 눌러 주세요. 한 번 고르면 다음부터는 바로 내 근무가 나옵니다' : '이름을 누르면 내 근무만 모아 봅니다')),
       line ? el('p', { class: 'myline' }, line) : null,
       f && me === store.autoMe ? null                // 계정이 연결된 근무자는 이름을 바꿀 일이 없다
         : el('div', { class: 'npick' }, PIDS.map((id) => el('button', { type: 'button', class: 'btn', 'data-me': id, 'aria-pressed': me === id ? 'true' : 'false' }, nameOf(id)))));
@@ -1877,7 +1879,10 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       .map((i) => Object.assign({}, i, { week: i.week - 1 }));
     const issues = state.pairSoft ? found.filter((i) => i.rule !== 'pair') : found;
     const softPairs = found.length - issues.length;
-    const mineRole = store.uid ? (PIDS.find((id) => state.accounts[id] === store.uid) || '') : '';
+    // 내 계정이 연결돼 있으면 그 사람, 아니면 로그인 이름에 근무자 이름이 들어 있는 사람(관리자는 빼고)
+    const flat = (v) => String(v || '').replace(/\s+/g, '');
+    const byName = store.readOnly && store.uname ? PIDS.filter((id) => flat(state.names[id]).length >= 2 && flat(store.uname).includes(flat(state.names[id]))) : [];
+    const mineRole = (store.uid && PIDS.find((id) => state.accounts[id] === store.uid)) || (byName.length === 1 ? byName[0] : '');
     if (mineRole !== store.autoMe) { store.autoMe = mineRole; if (mineRole) me = mineRole; }   // 연결된 본인 계정이면 자기 근무부터
     renderLeaves();
     renderNow();
@@ -1895,6 +1900,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         failed ? '잠시 뒤 이 페이지를 다시 열어 주세요. 계속되면 관리자에게 알려 주세요.' : '');
     }
     document.body.classList.toggle('can-edit', !store.readOnly);
+    document.body.classList.toggle('need-me', store.readOnly && !me);   // 근무자인데 아직 누구인지 모르면 이름부터 고르게 한다
     $('month-label').textContent = view.y + '년 ' + (view.m + 1) + '월';
     $('lede').textContent = '3명이 주 5일씩 근무하고, 평일 중 하루는 모두 나옵니다.';
     renderPeople(range);
@@ -2003,6 +2009,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     if (user) {
       store.user = user;
       try { store.uid = await user.id(); } catch (e) { store.uid = null; }
+      try { store.uname = typeof user.name === 'function' ? String(await user.name() || '') : ''; } catch (e) { store.uname = ''; }   // 로그인한 사람의 이름(알 수 있는 곳에서만)
       try {
         const can = await user.can('data.write');
         const admin = can === null && typeof user.canEdit === 'function' ? await user.canEdit() : null;
