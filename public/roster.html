@@ -262,6 +262,8 @@ h1 em { font-style: normal; color: var(--green); }
 .opair { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ofoot { grid-column: 2; font-size: 12px; color: var(--ink-2); }
 .owhy { grid-column: 2; font-size: 12px; font-weight: 600; color: var(--alert); }
+.onote { grid-column: 2; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.metag.gray { color: var(--ink-2); background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
 .obad { display: flex; flex-direction: column; gap: 8px; }
 .obad summary, .auto-more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .obad[open] summary { margin-bottom: 8px; }
@@ -562,7 +564,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
           <button type="button" class="btn solid" id="pick-open">다음 근무표 고르기</button>
         </div>
         <p class="sub">누르면 지금 규칙 안에서 쓸 수 있는 안(A, B, C…)이 나옵니다. 하나를 고르면 그 주에 들어가고, 전원 근무 요일은 고른 안에 따라 정해집니다. 지난 주나 특정 주는 근무표 위의 ‘근무표 고르기’로 바꿉니다.</p>
-        <label class="opt" for="pair-soft"><input id="pair-soft" type="checkbox"><span>근무표가 바뀌는 주에는 휴무가 하루씩 떨어져도 괜찮음</span></label>
         <details class="auto-more" id="auto-more">
           <summary>고르지 않고 알아서 돌아가게 하기</summary>
           <div>
@@ -943,25 +944,28 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   }
 
   /* 근무표 고르기: 앞 주(prev) 다음에 len주 동안 쓸 수 있는 안을 좋은 것부터 늘어놓는다.
-     ok = 앞 주·다음 주(next, 직접 고른 주일 때만)와 이어도, len이 2면 같은 안을 이어 써도 규칙을 지킨다.
+     ok = 앞 주·다음 주(next, 직접 고른 주일 때만)와 이어도, len이 2면 같은 안을 이어 써도 오후 다음 날 오전과 연속 근무 한도를 지킨다.
+     split = 그렇게 이었을 때 휴무가 하루씩 떨어지는 곳의 수. 고를 수는 있지만 이틀이 붙어 있는 안보다 뒤에 온다.
      sofar = 그 전까지의 사람별 주말 근무 일수. 이 안을 넣었을 때 세 사람의 차이(range)가 작은 안이 앞에 온다 */
   function optionsFor(o) {
     const T = typesFor(o.anchor);
     const seq = fromAnchor(o.anchor);
-    const probs = (p, q) => joinProblems(p, q, o.anchor, o.maxRun).filter((x) => !(o.soft && x.rule === 'pair'));
+    const probs = (p, q) => joinProblems(p, q, o.anchor, o.maxRun);
+    const hard = (list) => list.filter((x) => x.rule !== 'pair');
     const offKey = (p) => PIDS.map((id) => offDays(p[id], o.anchor)).join('/');
     const prevOff = o.prev ? offKey(o.prev) : '';
     const out = T.map((t) => {
       const before = o.prev ? probs(o.prev, t.pattern) : [];
       const self = o.len > 1 ? probs(t.pattern, t.pattern) : [];
       const after = o.next ? probs(t.pattern, o.next) : [];
+      const all = before.concat(self, after);
       const tot = PIDS.map((id) => (o.sofar ? o.sofar[id] : 0) + o.len * ((t.pattern[id][seq[0]] !== 'O' ? 1 : 0) + (t.pattern[id][seq[6]] !== 'O' ? 1 : 0)));
       const mine = offKey(t.pattern);
-      const follow = T.filter((u) => offKey(u.pattern) !== mine && probs(t.pattern, u.pattern).length === 0).length;   // 그다음에 고를 수 있는 안의 수
-      return { type: t, before, self, after, ok: !before.length && !self.length && !after.length,
+      const follow = T.filter((u) => offKey(u.pattern) !== mine && probs(t.pattern, u.pattern).length === 0).length;   // 그다음에 휴무를 붙여서 고를 수 있는 안의 수
+      return { type: t, before, self, after, ok: hard(all).length === 0, split: all.length - hard(all).length,
         range: Math.max(...tot) - Math.min(...tot), follow, same: mine === prevOff };
     });
-    out.sort((x, y) => (x.ok ? 0 : 1) - (y.ok ? 0 : 1) || (x.same ? 1 : 0) - (y.same ? 1 : 0) || (x.follow ? 0 : 1) - (y.follow ? 0 : 1)
+    out.sort((x, y) => (x.ok ? 0 : 1) - (y.ok ? 0 : 1) || x.split - y.split || (x.same ? 1 : 0) - (y.same ? 1 : 0) || (x.follow ? 0 : 1) - (y.follow ? 0 : 1)
       || x.range - y.range || y.follow - x.follow || x.type.pos - y.type.pos);
     return out;
   }
@@ -1056,7 +1060,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       overrides: {},
       auto: null,                                       // 자동 배정 { from: 시작 주 일요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따른다
       accounts: { am: '', pm: '', sw: '' },             // 근무자별 Google 계정 이메일. 본인이 열면 자기 근무가 먼저 보인다
-      pairSoft: false,                                  // true면 하루만 떨어진 휴무를 점검에서 봐준다
+      pairSoft: true,                                   // 휴무 이틀 연속은 지키면 좋은 기준이다. 떨어져도 규칙 위반으로 세지 않는다
       updated: '',                                      // 마지막으로 고친 시각(ISO)
     };
   }
@@ -1086,7 +1090,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     out.note = str(raw.note, out.note, 16);
     if ([0, 5, 6, 7, 8, 9].includes(raw.maxRun)) out.maxRun = raw.maxRun;
     if (raw.startDate === '' || isDate(raw.startDate)) out.startDate = raw.startDate || '';
-    out.pairSoft = raw.pairSoft === true;
+    out.pairSoft = true;
     const ra = raw.auto;
     if (ra && typeof ra === 'object' && isDate(ra.from) && dowOf(fromIso(ra.from)) === WEEK_START && [1, 2].includes(ra.len) && Array.isArray(ra.cycle)) {
       const cycle = ra.cycle.filter((k) => typeof k === 'string' && typesFor(WEEK_START).some((t) => t.key === k)).slice(0, 24);
@@ -1605,7 +1609,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     set('all-note', state.note);
     set('max-run', String(state.maxRun));
     set('start-date', state.startDate);
-    if ($('pair-soft').checked !== state.pairSoft) $('pair-soft').checked = state.pairSoft;
     if (!$('auto-from').value) $('auto-from').value = toIso(addDays(weekStartOf(new Date(), state.allDay), 7));
   }
 
@@ -2009,7 +2012,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     $('pick-len-2').checked = pick.len === 2;
     const prev = base ? null : beforeOf(first);
     const afterKey = base ? '' : state.weeks[toIso(addDays(first, len * 7))];
-    const opts = optionsFor({ anchor, prev, next: afterKey ? patternOfKey(afterKey) : null, len, maxRun: state.maxRun, soft: state.pairSoft, sofar: base ? null : weekendSoFar(first) });
+    const opts = optionsFor({ anchor, prev, next: afterKey ? patternOfKey(afterKey) : null, len, maxRun: state.maxRun, sofar: base ? null : weekendSoFar(first) });
     const good = opts.filter((o) => o.ok);
     const bad = opts.filter((o) => !o.ok);
     const curKey = base ? patternKey(state.pattern)
@@ -2018,10 +2021,11 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     msg.textContent = '';
     if (pick.done) msg.append(el('p', { class: 'verdict ok' }, pick.done));
     $('pick-next').classList.toggle('solid', !!pick.done);
+    const joined = good.filter((o) => !o.split).length;
     $('pick-sub').textContent = !good.length
-      ? '앞뒤 주와 이었을 때 규칙을 모두 지키는 안이 없습니다. 앞 주 근무표를 먼저 바꾸거나, 아래에서 걸리는 내용을 보고 골라 주세요.'
-      : base ? '매주 똑같이 이어 써도 규칙을 지키는 안 ' + good.length + '개입니다.'
-      : (prev ? '앞 주와 이어도 규칙을 지키는 안 ' : '규칙을 지키는 안 ') + good.length + '개입니다. 주말 근무가 고르게 돌아가는 안부터 놓았습니다.';
+      ? '앞뒤 주와 이었을 때 규칙을 지키는 안이 없습니다. 앞 주 근무표를 먼저 바꾸거나, 아래에서 걸리는 내용을 보고 골라 주세요.'
+      : '고를 수 있는 안 ' + good.length + '개입니다.' + (good.length > joined ? ' 휴무 이틀이 붙어 있는 안 ' + joined + '개를 위에, 하루씩 떨어지는 안 ' + (good.length - joined) + '개를 아래에 놓았습니다.' : ' 모두 휴무 이틀이 붙어 있습니다.')
+        + (base ? '' : ' 같은 조건이면 주말 근무가 고르게 돌아가는 안이 먼저입니다.');
     const say = (x) => nameOf(x.pid) + (x.rule === 'rest' ? ' 오후 근무 다음 날 오전 근무' : x.rule === 'pair' ? ' 휴무가 하루만 떨어짐' : ' ' + x.n + '일 연속 근무');
     const names = (k) => PIDS.filter((id) => k[id] !== 'O').map(nameOf).join('·') || '없음';
     const card = (o, letter, rec) => {
@@ -2030,22 +2034,25 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const rows = el('span', { class: 'as-rows' });
       for (const id of PIDS) rows.append(el('span', { class: 'opair' }, chip(id), offDays(t.pattern[id], anchor) + ' 휴무'));
       const at = (d) => { const k = {}; for (const id of PIDS) k[id] = t.pattern[id][d]; return k; };
-      const why = [o.before.length ? '앞 주와 이으면 ' + o.before.map(say).join(', ') : '',
-        o.self.length ? '2주 이어 쓰면 ' + o.self.map(say).join(', ') : '',
-        o.after.length ? '다음 주와 이으면 ' + o.after.map(say).join(', ') : ''].filter(Boolean).join(' / ');
+      const part = (list, lead) => (list.length ? lead + list.map(say).join(', ') : '');
+      const lines = (pickRule) => [part(o.before.filter(pickRule), '앞 주와 이으면 '), part(o.self.filter(pickRule), '2주 이어 쓰면 '), part(o.after.filter(pickRule), '다음 주와 이으면 ')]
+        .filter(Boolean).join(' / ');
+      const why = lines((x) => x.rule !== 'pair');
+      const loose = lines((x) => x.rule === 'pair');
       return el('button', { type: 'button', class: 'ocard' + (cur ? ' on' : '') + (o.ok ? '' : ' bad'), 'data-key': t.key, 'aria-pressed': cur ? 'true' : 'false' },
         el('span', { class: 'oletter', 'aria-hidden': 'true' }, letter),
         el('span', { class: 'ohead' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), el('small', null, '그날 ' + SHIFT[t.duo] + ' 2명'),
-          rec ? el('span', { class: 'metag' }, '추천') : null, cur ? el('span', { class: 'metag' }, '지금 근무표') : null),
+          rec ? el('span', { class: 'metag' }, '추천') : null, o.ok && o.split ? el('span', { class: 'metag gray' }, '휴무 떨어짐') : null, cur ? el('span', { class: 'metag' }, '지금 근무표') : null),
         rows,
         el('span', { class: 'ofoot' }, '주말 근무: 일요일 ' + names(at(seq[0])) + ' / 토요일 ' + names(at(seq[6]))
-          + (!o.ok || o.follow ? '' : ' · 이 안 다음에는 규칙에 맞는 안이 없습니다')),
+          + (!o.ok || o.follow ? '' : ' · 이 안 다음 주는 휴무가 떨어지는 안만 남습니다')),
+        loose ? el('span', { class: 'onote' }, loose) : null,
         why ? el('span', { class: 'owhy' }, why) : null);
     };
     const list = $('pick-list');
     list.textContent = '';
     const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    good.forEach((o, i) => list.append(card(o, L[i], i === 0 && good.length > 1 && !o.same && !!o.follow)));
+    good.forEach((o, i) => list.append(card(o, L[i], i === 0 && good.length > 1 && !o.split && !o.same && !!o.follow)));
     if (bad.length) {
       const inner = el('div', { class: 'pick-list' });
       bad.forEach((o, i) => inner.append(card(o, L[good.length + i] || '·', false)));
@@ -2227,7 +2234,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         const mid = addDays(first, 3);
         if (mid.getFullYear() !== view.y || mid.getMonth() !== view.m) { view.y = mid.getFullYear(); view.m = mid.getMonth(); renderAll(); }
         const after = addDays(first, pick.len * 7);
-        const loose = joinProblems(patternOfKey(key), weekPattern(state, after), state.allDay, state.maxRun).filter((x) => !(state.pairSoft && x.rule === 'pair')).length;
+        const loose = joinProblems(patternOfKey(key), weekPattern(state, after), state.allDay, state.maxRun).filter((x) => x.rule !== 'pair').length;
         pick.done = dayLabel(first) + '부터 ' + pick.len + '주에 넣었습니다. '
           + (loose ? '그다음 주(' + md(after) + '~)와는 아직 규칙이 맞지 않으니 ‘다음 기간’을 눌러 이어서 골라 주세요.' : '이어서 고르려면 ‘다음 기간’을 누르세요.');
       }
@@ -2259,10 +2266,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       commit((s) => { if (s.leaves[iso]) { delete s.leaves[iso][id]; if (!Object.keys(s.leaves[iso]).length) delete s.leaves[iso]; } });
     });
 
-    $('pair-soft').addEventListener('change', (e) => {
-      const on = e.target.checked;
-      commit((s) => { s.pairSoft = on; });
-    });
     $('acct').addEventListener('click', (e) => {
       const pick = e.target.closest('[data-pick]');
       const unlink = e.target.closest('[data-unlink]');
@@ -2296,14 +2299,17 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const before = state.startDate && toIso(addDays(start, -1)) < state.startDate ? null : weekPattern(state, addDays(start, -7));
       // 9묶음이면 세 사람의 주말 근무가 똑같아지면서 끝이 처음으로 깨끗이 이어지는 순환이 나온다
       let plan = null;
-      for (const blocks of [9, 12, 6]) {
-        const p = autoPlan({ anchor: state.allDay, prev: before, blocks, len, maxRun: state.maxRun, soft: state.pairSoft, cyclic: true, budget: 900 });
-        if (p && (!plan || p.clash * 1000 + p.range * 10 + p.pairs < plan.clash * 1000 + plan.range * 10 + plan.pairs)) plan = p;
-        if (plan && !plan.clash && !plan.range && !plan.pairs) break;
+      for (const soft of [false, true]) {
+        for (const blocks of [9, 12, 6]) {
+          const p = autoPlan({ anchor: state.allDay, prev: before, blocks, len, maxRun: state.maxRun, soft, cyclic: true, budget: 900 });
+          if (p && (!plan || p.clash * 1000 + p.range * 10 + p.pairs < plan.clash * 1000 + plan.range * 10 + plan.pairs)) plan = p;
+          if (plan && !plan.clash && !plan.range && !plan.pairs) break;
+        }
+        if (plan) break;
       }
       if (!plan) {
         out.append(el('p', { class: 'verdict bad' }, '이 조건으로는 돌릴 수 있는 순환이 없습니다'),
-          el('p', { class: 'sub' }, '연속 근무 한도를 6일 이상으로 두거나, 휴무가 하루씩 떨어지는 것을 허용하면 순환이 생깁니다.'));
+          el('p', { class: 'sub' }, '연속 근무 한도를 6일 이상으로 두면 순환이 생깁니다.'));
         return;
       }
       commit((s) => {
