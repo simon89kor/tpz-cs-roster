@@ -903,7 +903,48 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     typeMemo[anchor] = out;
     return out;
   }
-  const typeOf = (anchor, pattern) => typesFor(anchor).find((t) => t.key === patternKey(pattern)) || null;
+  /* 휴무 이틀이 붙지 않아도 되는 넓은 범위의 안. 두 고정 근무자가 겹치지 않게 이틀씩 쉬고, 남은 사흘 중 평일 하루가 전원 근무일이다.
+     앞쪽은 typesFor의 안 그대로이고, 그 밖의 안에는 wide 표시가 붙는다 */
+  const wideMemo = {};
+  function wideTypes(anchor) {
+    if (wideMemo[anchor]) return wideMemo[anchor];
+    const out = typesFor(anchor).slice();
+    const seen = new Set(out.map((t) => t.key));
+    for (let a1 = 0; a1 < 7; a1++) for (let a2 = a1 + 1; a2 < 7; a2++) for (let b1 = 0; b1 < 7; b1++) for (let b2 = b1 + 1; b2 < 7; b2++) {
+      if (b1 === a1 || b1 === a2 || b2 === a1 || b2 === a2) continue;
+      for (const pos of XPOS) {
+        if ([a1, a2, b1, b2].includes(pos)) continue;
+        for (const duo of ['A', 'P']) {
+          const row = { am: [], pm: [], sw: [] };
+          for (const k of WEEK) {
+            const amOff = k === a1 || k === a2;
+            const pmOff = k === b1 || k === b2;
+            row.am.push(amOff ? 'O' : 'A');
+            row.pm.push(pmOff ? 'O' : 'P');
+            row.sw.push(amOff ? 'A' : pmOff ? 'P' : k === pos ? duo : 'O');
+          }
+          if (WEEK.some((k) => k < 6 && row.sw[k] === 'P' && row.sw[k + 1] === 'A')) continue;
+          const pattern = {};
+          for (const id of PIDS) {
+            const byDow = Array(7);
+            WEEK.forEach((k) => { byDow[(anchor + k) % 7] = row[id][k]; });
+            pattern[id] = byDow.join('');
+          }
+          const key = patternKey(pattern);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({ key, pattern, order: '', pos, day: (anchor + pos) % 7, duo, wide: true });
+        }
+      }
+    }
+    wideMemo[anchor] = out;
+    return out;
+  }
+  const typeMaps = {};
+  const typeOf = (anchor, pattern) => {
+    if (!typeMaps[anchor]) typeMaps[anchor] = new Map(wideTypes(anchor).map((t) => [t.key, t]));
+    return typeMaps[anchor].get(patternKey(pattern)) || null;
+  };
   const typeCode = (t) => (t ? DOW[t.day] + ' 전원' : '');
   const keyMemo = {};
   const patternOfKey = (key) => {
@@ -945,24 +986,37 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
 
   /* 근무표 고르기: 앞 주(prev) 다음에 len주 동안 쓸 수 있는 안을 좋은 것부터 늘어놓는다.
      ok = 앞 주·다음 주(next, 직접 고른 주일 때만)와 이어도, len이 2면 같은 안을 이어 써도 오후 다음 날 오전과 연속 근무 한도를 지킨다.
-     split = 그렇게 이었을 때 휴무가 하루씩 떨어지는 곳의 수. 고를 수는 있지만 이틀이 붙어 있는 안보다 뒤에 온다.
+     singles = 이 안을 넣었을 때 앞뒤로 붙은 휴무 없이 하루만 쉬게 되는 날 [{ pid, tag }]. 적을수록 앞에 온다(0이면 휴무가 모두 이틀씩 붙는다).
      sofar = 그 전까지의 사람별 주말 근무 일수. 이 안을 넣었을 때 세 사람의 차이(range)가 작은 안이 앞에 온다 */
   function optionsFor(o) {
-    const T = typesFor(o.anchor);
+    const T = wideTypes(o.anchor);
+    const near = typesFor(o.anchor);
     const seq = fromAnchor(o.anchor);
-    const probs = (p, q) => joinProblems(p, q, o.anchor, o.maxRun);
-    const hard = (list) => list.filter((x) => x.rule !== 'pair');
+    const hard = (p, q) => joinProblems(p, q, o.anchor, o.maxRun).filter((x) => x.rule !== 'pair');
     const offKey = (p) => PIDS.map((id) => offDays(p[id], o.anchor)).join('/');
     const prevOff = o.prev ? offKey(o.prev) : '';
     const out = T.map((t) => {
-      const before = o.prev ? probs(o.prev, t.pattern) : [];
-      const self = o.len > 1 ? probs(t.pattern, t.pattern) : [];
-      const after = o.next ? probs(t.pattern, o.next) : [];
-      const all = before.concat(self, after);
+      const before = o.prev ? hard(o.prev, t.pattern) : [];
+      const self = o.len > 1 ? hard(t.pattern, t.pattern) : [];
+      const after = o.next ? hard(t.pattern, o.next) : [];
+      const singles = [];
+      for (const id of PIDS) {                        // 앞 주 + 이 안 len번 + 다음 주를 한 줄로 늘어놓고 혼자 떨어진 휴무를 센다
+        const cells = [];
+        if (o.prev) for (const k of WEEK) cells.push({ off: o.prev[id][seq[k]] === 'O', tag: '앞 주 ' + DOW[seq[k]], mine: false });
+        for (let n = 0; n < o.len; n++) for (const k of WEEK) cells.push({ off: t.pattern[id][seq[k]] === 'O', tag: DOW[seq[k]], mine: true });
+        if (o.next) for (const k of WEEK) cells.push({ off: o.next[id][seq[k]] === 'O', tag: '다음 주 ' + DOW[seq[k]], mine: false });
+        cells.forEach((c, i) => {
+          if (!c.off) return;
+          const left = i > 0 ? cells[i - 1].off : true;                  // 모르는 쪽은 붙어 있다고 본다
+          const right = i < cells.length - 1 ? cells[i + 1].off : true;
+          if (left || right) return;
+          if (c.mine || (i > 0 && cells[i - 1].mine) || (i < cells.length - 1 && cells[i + 1].mine)) singles.push({ pid: id, tag: c.tag });
+        });
+      }
       const tot = PIDS.map((id) => (o.sofar ? o.sofar[id] : 0) + o.len * ((t.pattern[id][seq[0]] !== 'O' ? 1 : 0) + (t.pattern[id][seq[6]] !== 'O' ? 1 : 0)));
       const mine = offKey(t.pattern);
-      const follow = T.filter((u) => offKey(u.pattern) !== mine && probs(t.pattern, u.pattern).length === 0).length;   // 그다음에 휴무를 붙여서 고를 수 있는 안의 수
-      return { type: t, before, self, after, ok: hard(all).length === 0, split: all.length - hard(all).length,
+      const follow = near.filter((u) => offKey(u.pattern) !== mine && joinProblems(t.pattern, u.pattern, o.anchor, o.maxRun).length === 0).length;   // 그다음에 휴무를 붙여서 고를 수 있는 안의 수
+      return { type: t, before, self, after, singles, ok: !before.length && !self.length && !after.length, split: singles.length,
         range: Math.max(...tot) - Math.min(...tot), follow, same: mine === prevOff };
     });
     out.sort((x, y) => (x.ok ? 0 : 1) - (y.ok ? 0 : 1) || x.split - y.split || (x.same ? 1 : 0) - (y.same ? 1 : 0) || (x.follow ? 0 : 1) - (y.follow ? 0 : 1)
@@ -1972,7 +2026,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
 
   /* ── 근무표 고르기 창 ── */
   const pickDlg = $('pick-dialog');
-  const pick = { scope: '', len: 1, done: '' };
+  const pick = { scope: '', len: 1, done: '', more: 0 };
   const beforeOf = (first) => (state.startDate && toIso(addDays(first, -1)) < state.startDate ? null : weekPattern(state, addDays(first, -7)));
   /* 그 주 앞 8주 동안의 사람별 주말 근무 일수(날짜별 조정과 휴가까지 반영한 실제 근무) */
   function weekendSoFar(first) {
@@ -1995,6 +2049,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     pick.scope = scope;
     if (len) pick.len = len;
     pick.done = '';
+    pick.more = 0;
     renderPick();
     openDialog(pickDlg);
   }
@@ -2024,7 +2079,8 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const joined = good.filter((o) => !o.split).length;
     $('pick-sub').textContent = !good.length
       ? '앞뒤 주와 이었을 때 규칙을 지키는 안이 없습니다. 앞 주 근무표를 먼저 바꾸거나, 아래에서 걸리는 내용을 보고 골라 주세요.'
-      : '고를 수 있는 안 ' + good.length + '개입니다.' + (good.length > joined ? ' 휴무 이틀이 붙어 있는 안 ' + joined + '개를 위에, 하루씩 떨어지는 안 ' + (good.length - joined) + '개를 아래에 놓았습니다.' : ' 모두 휴무 이틀이 붙어 있습니다.')
+      : '고를 수 있는 안 ' + good.length + '개입니다.' + (good.length > joined
+        ? ' 휴무 이틀이 붙어 있는 안 ' + joined + '개를 위에 놓았고, 그 아래는 휴무가 덜 흩어진 순서입니다.' : ' 모두 휴무 이틀이 붙어 있습니다.')
         + (base ? '' : ' 같은 조건이면 주말 근무가 고르게 돌아가는 안이 먼저입니다.');
     const say = (x) => nameOf(x.pid) + (x.rule === 'rest' ? ' 오후 근무 다음 날 오전 근무' : x.rule === 'pair' ? ' 휴무가 하루만 떨어짐' : ' ' + x.n + '일 연속 근무');
     const names = (k) => PIDS.filter((id) => k[id] !== 'O').map(nameOf).join('·') || '없음';
@@ -2035,28 +2091,36 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       for (const id of PIDS) rows.append(el('span', { class: 'opair' }, chip(id), offDays(t.pattern[id], anchor) + ' 휴무'));
       const at = (d) => { const k = {}; for (const id of PIDS) k[id] = t.pattern[id][d]; return k; };
       const part = (list, lead) => (list.length ? lead + list.map(say).join(', ') : '');
-      const lines = (pickRule) => [part(o.before.filter(pickRule), '앞 주와 이으면 '), part(o.self.filter(pickRule), '2주 이어 쓰면 '), part(o.after.filter(pickRule), '다음 주와 이으면 ')]
-        .filter(Boolean).join(' / ');
-      const why = lines((x) => x.rule !== 'pair');
-      const loose = lines((x) => x.rule === 'pair');
+      const why = [part(o.before, '앞 주와 이으면 '), part(o.self, '2주 이어 쓰면 '), part(o.after, '다음 주와 이으면 ')].filter(Boolean).join(' / ');
+      const lone = PIDS.map((id) => {
+        const tags = [...new Set(o.singles.filter((x) => x.pid === id).map((x) => x.tag))];
+        return tags.length ? nameOf(id) + ' ' + tags.join('·') : '';
+      }).filter(Boolean).join(', ');
+      const loose = lone ? '하루만 쉬는 날: ' + lone : '';
       return el('button', { type: 'button', class: 'ocard' + (cur ? ' on' : '') + (o.ok ? '' : ' bad'), 'data-key': t.key, 'aria-pressed': cur ? 'true' : 'false' },
         el('span', { class: 'oletter', 'aria-hidden': 'true' }, letter),
         el('span', { class: 'ohead' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), el('small', null, '그날 ' + SHIFT[t.duo] + ' 2명'),
           rec ? el('span', { class: 'metag' }, '추천') : null, o.ok && o.split ? el('span', { class: 'metag gray' }, '휴무 떨어짐') : null, cur ? el('span', { class: 'metag' }, '지금 근무표') : null),
         rows,
         el('span', { class: 'ofoot' }, '주말 근무: 일요일 ' + names(at(seq[0])) + ' / 토요일 ' + names(at(seq[6]))
-          + (!o.ok || o.follow ? '' : ' · 이 안 다음 주는 휴무가 떨어지는 안만 남습니다')),
+          + (!o.ok || o.split || o.follow ? '' : ' · 이 안 다음 주는 휴무가 떨어지는 안만 남습니다')),
         loose ? el('span', { class: 'onote' }, loose) : null,
         why ? el('span', { class: 'owhy' }, why) : null);
     };
     const list = $('pick-list');
     list.textContent = '';
     const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    good.forEach((o, i) => list.append(card(o, L[i], i === 0 && good.length > 1 && !o.split && !o.same && !!o.follow)));
+    const label = (i) => L[i] || String(i + 1);
+    // 휴무가 붙어 있는 안은 모두, 흩어진 안은 덜 흩어진 것부터 몇 개씩 보인다
+    const cap = Math.min(good.length, joined + 6 + pick.more);
+    good.slice(0, cap).forEach((o, i) => list.append(card(o, label(i), i === 0 && good.length > 1 && !o.split && !o.same && !!o.follow)));
+    const curAt = good.findIndex((o) => o.type.key === curKey);
+    if (curAt >= cap) list.append(card(good[curAt], label(curAt), false));
+    if (good.length > cap) list.append(el('button', { type: 'button', class: 'btn', id: 'pick-more' }, '휴무가 더 흩어진 안 더 보기 (' + (good.length - cap) + '개 남음)'));
     if (bad.length) {
       const inner = el('div', { class: 'pick-list' });
-      bad.forEach((o, i) => inner.append(card(o, L[good.length + i] || '·', false)));
-      const more = el('details', { class: 'obad' }, el('summary', null, '규칙에 걸리는 안 ' + bad.length + '개 보기'), inner);
+      bad.slice(0, 8).forEach((o) => inner.append(card(o, '·', false)));
+      const more = el('details', { class: 'obad' }, el('summary', null, '규칙에 걸리는 안 ' + bad.length + '개' + (bad.length > 8 ? ' (8개만 표시)' : '') + ' 보기'), inner);
       if (!good.length) more.open = true;
       list.append(more);
     }
@@ -2209,16 +2273,18 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     $('pick-x').addEventListener('click', () => closeDialog(pickDlg));
     $('pick-close').addEventListener('click', () => closeDialog(pickDlg));
     pickDlg.addEventListener('click', (e) => { if (e.target === pickDlg) closeDialog(pickDlg); });
-    for (const n of [1, 2]) $('pick-len-' + n).addEventListener('change', () => { pick.len = n; pick.done = ''; renderPick(); });
+    for (const n of [1, 2]) $('pick-len-' + n).addEventListener('change', () => { pick.len = n; pick.done = ''; pick.more = 0; renderPick(); });
     const shiftPick = (dir) => {
       if (pick.scope === 'base') return;
       pick.scope = toIso(addDays(fromIso(pick.scope), dir * pick.len * 7));
       pick.done = '';
+      pick.more = 0;
       renderPick();
     };
     $('pick-prev').addEventListener('click', () => shiftPick(-1));
     $('pick-next').addEventListener('click', () => shiftPick(1));
     $('pick-list').addEventListener('click', (e) => {
+      if (e.target.closest('#pick-more')) { pick.more += 12; renderPick(); return; }
       const b = e.target.closest('.ocard');
       if (!b) return;
       const key = b.getAttribute('data-key');
