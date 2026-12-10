@@ -1417,6 +1417,8 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   const chip = (id, ghost) => el('span', { class: 'chip p-' + id + (ghost ? ' ghost' : '') + (id === me ? ' me' : '') }, nameOf(id));
   const dayLabel = (d) => md(d) + '(' + DOW[dowOf(d)] + ')';
   const weekdayName = (d) => DOW[d] + '요일';
+  /* 근무자(보기 전용)로 들어와 자기 이름이 정해졌으면 그 사람. 이때는 근무판을 뺀 나머지를 본인 것만 보인다 */
+  const focusId = () => (store.readOnly && me ? me : '');
   const shiftTime = (sh) => ((sh === 'A' ? state.times.A : state.times.P) || '').trim();
 
   /* 오늘 · 내일 근무자와, 이름을 고른 사람의 앞으로 2주 근무 */
@@ -1424,7 +1426,19 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const box = $('now');
     box.textContent = '';
     const today = new Date();
+    const f = focusId();
     const card = (d, title, cls) => {
+      if (f) {                                       // 근무자 화면: 내 근무만
+        const s = get(f, d);
+        const kind = (state.leaves[toIso(d)] || {})[f];
+        const text = s === 'L' ? '휴가' + (kind ? ' (' + kind + ')' : '') : s === 'O' ? '휴무' : SHIFT[s] + ' 근무' + (shiftTime(s) ? ' ' + shiftTime(s) : '');
+        const all = isWork(s) && PIDS.every((id) => isWork(get(id, d)));
+        const note = state.note.trim();
+        return el('article', { class: 'ncard ' + cls },
+          el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(d))),
+          el('p', { class: 'myline' }, text),
+          all ? el('p', { class: 'sub' }, '전원 근무일' + (note ? ' · ' + note : '')) : null);
+      }
       const by = { A: [], P: [], O: [], L: [] };
       for (const id of PIDS) by[get(id, d)].push(id);
       const lv = state.leaves[toIso(d)] || {};
@@ -1456,7 +1470,8 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         me && me === store.autoMe ? el('span', { class: 'metag' }, '내 계정') : null,
         el('span', null, me ? '오늘부터 2주' : '이름을 누르면 내 근무만 모아 봅니다')),
       line ? el('p', { class: 'myline' }, line) : null,
-      el('div', { class: 'npick' }, PIDS.map((id) => el('button', { type: 'button', class: 'btn', 'data-me': id, 'aria-pressed': me === id ? 'true' : 'false' }, nameOf(id)))));
+      f && me === store.autoMe ? null                // 계정이 연결된 근무자는 이름을 바꿀 일이 없다
+        : el('div', { class: 'npick' }, PIDS.map((id) => el('button', { type: 'button', class: 'btn', 'data-me': id, 'aria-pressed': me === id ? 'true' : 'false' }, nameOf(id)))));
     if (me) {
       const ul = el('ul', { class: 'mylist' });
       for (let i = 0; i < 14; i++) {
@@ -1479,7 +1494,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const box = $('people');
     box.textContent = '';
     const stats = monthStats(get, view.y, view.m);
-    for (const id of PIDS) {
+    for (const id of (focusId() ? [focusId()] : PIDS)) {
       const s = stats[id];
       const named = !!(state.names[id] || '').trim();
       const offs = new Set();
@@ -1680,6 +1695,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   function renderAssign() {
     const box = $('assign');
     box.textContent = '';
+    const f = focusId();
     const first = weekStartOf(new Date(), state.allDay);
     const keyAt = (w) => patternKey(weekPattern(state, addDays(first, w * 7)));
     const cur = keyAt(0);
@@ -1690,11 +1706,11 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const col = (title, from, to, pattern, src) => {
       const t = typeOf(state.allDay, pattern);
       const rows = el('div', { class: 'as-rows' });
-      for (const id of PIDS) rows.append(chip(id), el('span', null, offDays(pattern[id], state.allDay) + ' 휴무'));
+      for (const id of (f ? [f] : PIDS)) rows.append(chip(id), el('span', null, offDays(pattern[id], state.allDay) + ' 휴무'));
       const note = state.note.trim();
       return el('div', { class: 'as-col' },
         el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(from) + (to ? ' ~ ' + dayLabel(to) : '부터')),
-          src ? el('span', { class: 'metag' }, src) : null),
+          src && !f ? el('span', { class: 'metag' }, src) : null),
         rows,
         t ? el('p', { class: 'as-all' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), ' · 그날 ' + SHIFT[t.duo] + ' 2명' + (note ? ' · ' + note : ''))
           : el('p', { class: 'as-all' }, '직접 조정한 근무표입니다'));
@@ -1711,7 +1727,8 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       cols.append(el('div', { class: 'as-col' }, el('p', { class: 'nhead' }, el('b', null, '다음 근무표')),
         el('p', { class: 'as-all' }, '앞으로 6개월 동안 같은 근무표가 이어집니다.')));
     }
-    box.append(el('h2', { id: 'assign-h' }, '배정 현황'), cols);
+    box.append(el('h2', { id: 'assign-h' }, f ? '내 배정 현황' : '배정 현황'), cols);
+    if (f) return;
     const a = state.auto;
     if (a) {
       const wk = cycleWeekend(a);
@@ -1818,7 +1835,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const rows = [];
     for (const iso of Object.keys(state.leaves).sort()) {
       if (!iso.startsWith(prefix)) continue;
-      for (const id of PIDS) if (state.leaves[iso][id]) rows.push([iso, id, state.leaves[iso][id]]);
+      for (const id of PIDS) if (state.leaves[iso][id] && (!focusId() || id === focusId())) rows.push([iso, id, state.leaves[iso][id]]);
     }
     box.append(el('p', { class: 'tcap' }, (view.m + 1) + '월 휴가', el('b', null, rows.length + '건')));
     if (rows.length) {
@@ -1845,7 +1862,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       }
     }
     const sum = el('div', { class: 'tkey' }, el('p', { class: 'tcap' }, view.y + '년 사용'));
-    for (const id of PIDS) {
+    for (const id of (focusId() ? [focusId()] : PIDS)) {
       const u = used[id] || {};
       const txt = KINDS.filter((k) => u[k]).map((k) => k + ' ' + u[k] + '일').join(' · ') || '없음';
       sum.append(el('p', { class: 'trow' }, chip(id), el('span', { class: 'lv-kind' }, txt)));
