@@ -39,7 +39,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'bad_json' }, { status: 400, headers: noStore });
   }
   const data = (body as { data?: unknown })?.data;
-  if (!data || typeof data !== 'object' || Array.isArray(data) || (data as { v?: unknown }).v !== 2) {
+  if (!data || typeof data !== 'object' || Array.isArray(data) || (data as { v?: unknown }).v !== 3) {
     return NextResponse.json({ error: 'bad_roster' }, { status: 400, headers: noStore });
   }
   await writeRoster(data as Record<string, unknown>);

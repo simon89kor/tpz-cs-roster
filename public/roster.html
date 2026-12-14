@@ -822,7 +822,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   const offDays = (s, anchor) => {
     const seq = fromAnchor(anchor || 0);
     const off = seq.filter((d) => s[d] === 'O');
-    if (off.length === 2 && off[0] === seq[0] && off[1] === seq[6]) off.reverse();   // 일·토 → 토·일
+    if (off.length === 2 && off[0] === seq[0] && off[1] === seq[6]) off.reverse();   // 주의 첫날과 끝날: 월·일 → 일·월
     return off.map((d) => DOW[d]).join('·');
   };
   const isPattern = (p) => !!p && typeof p === 'object' && PIDS.every((id) =>
@@ -873,17 +873,17 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     return out;
   }
 
-  /* ── 주간 타입: 쉬는 순서(A~D) × 전원 근무 요일(월~금) × 그날 2명이 서는 시간대. 한 주는 일요일에 시작 ── */
-  const WEEK_START = 6;                            // 일요일(월=0)
-  const ORDERS = { A: ['am', 'pm', 'sw'], B: ['sw', 'am', 'pm'], C: ['pm', 'sw', 'am'], D: ['am', 'sw', 'pm'] };   // 한 주(일~토) 안에서 먼저 쉬는 사람부터
-  const XPOS = [1, 2, 3, 4, 5];                    // 주 첫날(일)부터 센 자리: 월·화·수·목·금
-  // 전원 근무일 다음 날부터 이틀씩 세 묶음. 주를 넘는 묶음(토·일)은 일요일을 품고 있어 첫째로 센다
+  /* ── 주간 타입: 쉬는 순서(A~D) × 전원 근무 요일(월~금) × 그날 2명이 서는 시간대. 한 주는 월요일에 시작 ── */
+  const WEEK_START = 0;                            // 월요일(월=0). 2026-12 이전 저장분은 일요일(6) 시작이었다
+  const ORDERS = { A: ['am', 'pm', 'sw'], B: ['sw', 'am', 'pm'], C: ['pm', 'sw', 'am'], D: ['am', 'sw', 'pm'] };   // 한 주 안에서 먼저 쉬는 사람부터
+  const xposFor = (anchor) => WEEK.filter((k) => (anchor + k) % 7 < 5);   // 주 첫날부터 센 자리 중 평일(월~금)
+  // 전원 근무일 다음 날부터 이틀씩 세 묶음. 주를 넘는 묶음은 주 첫날을 품고 있어 첫째로 센다
   const slotsFor = (pos) => [1, 3, 5].map((k) => [(pos + k) % 7, (pos + k + 1) % 7]).sort((x, y) => Math.min(...x) - Math.min(...y));
   const typeMemo = {};
   function typesFor(anchor) {
     if (typeMemo[anchor]) return typeMemo[anchor];
     const out = [];
-    for (const pos of XPOS) for (const order of Object.keys(ORDERS)) for (const duo of ['A', 'P']) {
+    for (const pos of xposFor(anchor)) for (const order of Object.keys(ORDERS)) for (const duo of ['A', 'P']) {
       const slots = slotsFor(pos);
       const mine = {};
       ORDERS[order].forEach((id, i) => { mine[id] = slots[i]; });
@@ -914,7 +914,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const seen = new Set(out.map((t) => t.key));
     for (let a1 = 0; a1 < 7; a1++) for (let a2 = a1 + 1; a2 < 7; a2++) for (let b1 = 0; b1 < 7; b1++) for (let b2 = b1 + 1; b2 < 7; b2++) {
       if (b1 === a1 || b1 === a2 || b2 === a1 || b2 === a2) continue;
-      for (const pos of XPOS) {
+      for (const pos of xposFor(anchor)) {
         if ([a1, a2, b1, b2].includes(pos)) continue;
         for (const duo of ['A', 'P']) {
           const row = { am: [], pm: [], sw: [] };
@@ -1015,7 +1015,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
           if (c.mine || (i > 0 && cells[i - 1].mine) || (i < cells.length - 1 && cells[i + 1].mine)) singles.push({ pid: id, tag: c.tag });
         });
       }
-      const tot = PIDS.map((id) => (o.sofar ? o.sofar[id] : 0) + o.len * ((t.pattern[id][seq[0]] !== 'O' ? 1 : 0) + (t.pattern[id][seq[6]] !== 'O' ? 1 : 0)));
+      const tot = PIDS.map((id) => (o.sofar ? o.sofar[id] : 0) + o.len * ((t.pattern[id][5] !== 'O' ? 1 : 0) + (t.pattern[id][6] !== 'O' ? 1 : 0)));
       const mine = offKey(t.pattern);
       const follow = near.filter((u) => offKey(u.pattern) !== mine && joinProblems(t.pattern, u.pattern, o.anchor, o.maxRun).length === 0).length;   // 그다음에 휴무를 붙여서 고를 수 있는 안의 수
       return { type: t, before, self, after, singles, ok: !before.length && !self.length && !after.length, split: singles.length,
@@ -1033,7 +1033,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const T = typesFor(o.anchor);
     const seq = fromAnchor(o.anchor);
     const rand = o.rand || Math.random;
-    const wk = T.map((t) => PIDS.map((id) => (t.pattern[id][seq[0]] !== 'O' ? 1 : 0) + (t.pattern[id][seq[6]] !== 'O' ? 1 : 0)));
+    const wk = T.map((t) => PIDS.map((id) => (t.pattern[id][5] !== 'O' ? 1 : 0) + (t.pattern[id][6] !== 'O' ? 1 : 0)));
     const offKey = T.map((t) => PIDS.map((id) => offDays(t.pattern[id], o.anchor)).join('/'));
     const cost = (p, q) => {
       let hard = 0;
@@ -1103,18 +1103,18 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   const DEFAULT_KEY = 'AOOAAAA|PPPOOPP|AAAPPOO';  // B·월(오전): 월요일 전원 근무, 화·수 / 목·금 / 토·일 휴무
   function defaultState() {
     return {
-      v: 2,
+      v: 3,
       names: { am: '', pm: '', sw: '' },
       times: { A: '', P: '14:00~23:00' },
       allDay: WEEK_START,                               // 한 주가 시작하는 요일(월=0). 이름은 이전 버전과 맞춘 것
       note: '대청소',
       pattern: Object.assign({}, patternOfKey(DEFAULT_KEY)),   // 기본 타입: 타입을 따로 넣지 않은 주가 따른다
-      weeks: {},                                        // 주별 타입 { 일요일: '오전고정|오후고정|스위치' 근무 모양 }
+      weeks: {},                                        // 주별 타입 { 월요일: '오전고정|오후고정|스위치' 근무 모양 }
       maxRun: 6,                                        // 연속 근무 한도(일). 0이면 확인하지 않는다
       startDate: '',                                    // 근무표 시작일. 이 날 전은 점검하지 않는다
       leaves: {},                                       // 휴가 { 날짜: { 사람: 종류 } }
       overrides: {},
-      auto: null,                                       // 자동 배정 { from: 시작 주 일요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따른다
+      auto: null,                                       // 자동 배정 { from: 시작 주 월요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따른다
       accounts: { am: '', pm: '', sw: '' },             // 근무자별 Google 계정 이메일. 본인이 열면 자기 근무가 먼저 보인다
       pairSoft: true,                                   // 휴무 이틀 연속은 지키면 좋은 기준이다. 떨어져도 규칙 위반으로 세지 않는다
       updated: '',                                      // 마지막으로 고친 시각(ISO)
@@ -1125,7 +1125,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   function nearestType(shape) {
     let best = null;
     let bestD = Infinity;
-    for (const t of typesFor(WEEK_START)) {
+    for (const t of wideTypes(WEEK_START)) {
       let d = 0;
       for (const id of PIDS) for (const k of WEEK) if (t.pattern[id][k] !== shape[id][k]) d++;
       if (d < bestD) { best = t; bestD = d; }
@@ -1147,10 +1147,19 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     if ([0, 5, 6, 7, 8, 9].includes(raw.maxRun)) out.maxRun = raw.maxRun;
     if (raw.startDate === '' || isDate(raw.startDate)) out.startDate = raw.startDate || '';
     out.pairSoft = true;
+    const legacy = raw.v !== 3;                         // 이전 버전: 주 시작 요일이 달랐다(v2는 일요일, 그 전은 전원 근무 요일)
+    const oldStart = legacy ? (Number.isInteger(raw.allDay) && raw.allDay >= 0 && raw.allDay <= 6 ? raw.allDay : 0) : WEEK_START;
     const ra = raw.auto;
-    if (ra && typeof ra === 'object' && isDate(ra.from) && dowOf(fromIso(ra.from)) === WEEK_START && [1, 2].includes(ra.len) && Array.isArray(ra.cycle)) {
+    let oldAuto = null;                                 // 이전 버전의 자동 배정(그때의 주 경계 그대로)
+    if (ra && typeof ra === 'object' && isDate(ra.from) && dowOf(fromIso(ra.from)) === oldStart && [1, 2].includes(ra.len) && Array.isArray(ra.cycle)) {
+      const from = legacy ? toIso(weekStartOf(addDays(fromIso(ra.from), 6), WEEK_START)) : ra.from;   // 그 주에 걸친 새 주의 첫날
       const cycle = ra.cycle.filter((k) => typeof k === 'string' && typesFor(WEEK_START).some((t) => t.key === k)).slice(0, 24);
-      if (cycle.length) out.auto = { from: ra.from, len: ra.len, cycle };
+      if (cycle.length) out.auto = { from, len: ra.len, cycle };
+      if (legacy) {
+        const shapes = ra.cycle.filter((k) => typeof k === 'string').map((k) => { const part = k.split('|'); return { am: part[0], pm: part[1], sw: part[2] }; })
+          .filter((p) => isPattern(p));
+        if (shapes.length) oldAuto = { from: ra.from, len: ra.len, cycle: shapes };
+      }
     }
     if (raw.accounts && typeof raw.accounts === 'object') for (const id of PIDS) out.accounts[id] = str(raw.accounts[id], '', 120);
     if (typeof raw.updated === 'string' && raw.updated.length <= 32 && !isNaN(Date.parse(raw.updated))) out.updated = raw.updated;
@@ -1175,8 +1184,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       }
     }
 
-    const legacy = raw.v !== 2;                         // 이전 버전: 주 시작 요일이 allDay였다
-    const oldStart = legacy ? (Number.isInteger(raw.allDay) && raw.allDay >= 0 && raw.allDay <= 6 ? raw.allDay : 0) : WEEK_START;
     const rawBase = isPattern(raw.pattern) ? { am: raw.pattern.am, pm: raw.pattern.pm, sw: raw.pattern.sw } : null;
     out.pattern = rawBase ? Object.assign({}, typeOf(WEEK_START, rawBase) ? rawBase : nearestType(rawBase).pattern) : out.pattern;
     const baseKey = patternKey(out.pattern);
@@ -1200,22 +1207,31 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         out.weeks[key] = t.key;                             // 기본 근무표와 같은 안이어도 직접 고른 주로 남긴다
       }
     } else {
-      // 이전 주 경계에서 실제 날짜별 근무를 그대로 읽어, 일요일 시작 주마다 가장 가까운 타입을 두고 다른 칸은 날짜 조정으로 남긴다
+      // 이전 주 경계에서 실제 날짜별 근무를 그대로 읽어, 새 주마다 가장 가까운 타입을 두고 다른 칸은 날짜 조정으로 남긴다
       const oldBase = rawBase || out.pattern;
-      const oldAt = (date) => stored[toIso(weekStartOf(date, oldStart))] || oldBase;
+      const oldAt = (date) => {
+        const own = stored[toIso(weekStartOf(date, oldStart))];
+        if (own) return own;
+        if (oldAuto) {
+          const n = Math.round((weekStartOf(date, oldStart) - fromIso(oldAuto.from)) / (7 * 864e5));
+          if (n >= 0) return oldAuto.cycle[Math.floor(n / oldAuto.len) % oldAuto.cycle.length];
+        }
+        return oldBase;
+      };
       const sundays = new Set();
       for (const key of Object.keys(stored)) {
         sundays.add(toIso(weekStartOf(fromIso(key), WEEK_START)));
         sundays.add(toIso(weekStartOf(addDays(fromIso(key), 6), WEEK_START)));
       }
+      if (oldAuto) sundays.add(toIso(weekStartOf(fromIso(oldAuto.from), WEEK_START)));   // 자동 배정이 시작되던 주도 날짜 그대로 옮긴다
       for (const sun of [...sundays].sort()) {
         const first = fromIso(sun);
         const actual = { am: Array(7), pm: Array(7), sw: Array(7) };
         for (const k of WEEK) { const d = addDays(first, k); for (const id of PIDS) actual[id][dowOf(d)] = oldAt(d)[id][dowOf(d)]; }
         const shape = { am: actual.am.join(''), pm: actual.pm.join(''), sw: actual.sw.join('') };
-        const t = patternKey(shape) === baseKey ? null : (typeOf(WEEK_START, shape) || nearestType(shape));
-        const use = t ? t.pattern : out.pattern;
-        if (t && t.key !== baseKey) out.weeks[sun] = t.key;
+        const t = typeOf(WEEK_START, shape) || nearestType(shape);
+        const use = t.pattern;
+        if (t.key !== baseKey || out.auto) out.weeks[sun] = t.key;
         for (const k of WEEK) {
           const d = addDays(first, k);
           const iso = toIso(d);
@@ -1646,7 +1662,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const order = fromAnchor(anchor);
     const base = typeOf(anchor, state.pattern);
     $('pattern-sub').textContent = '직접 고르지도 않고 자동 배정도 없는 주는 기본 근무표를 따릅니다.';
-    $('start-sub').textContent = '한 주는 일요일에 시작하고, 전원 근무일은 월~금 중 하루입니다.';
+    $('start-sub').textContent = '한 주는 월요일에 시작해 일요일에 끝나고, 전원 근무일은 월~금 중 하루입니다.';
     const box = $('patterns');
     box.textContent = '';
 
@@ -1689,7 +1705,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const out = {};
     for (const id of PIDS) {
       out[id] = 0;
-      for (const key of a.cycle) { const p = patternOfKey(key)[id]; out[id] += a.len * ((p[seq[0]] !== 'O' ? 1 : 0) + (p[seq[6]] !== 'O' ? 1 : 0)); }
+      for (const key of a.cycle) { const p = patternOfKey(key)[id]; out[id] += a.len * ((p[5] !== 'O' ? 1 : 0) + (p[6] !== 'O' ? 1 : 0)); }
     }
     return out;
   }
@@ -2126,7 +2142,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         el('span', { class: 'ohead' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), el('small', null, '그날 ' + SHIFT[t.duo] + ' 2명'),
           rec ? el('span', { class: 'metag' }, '추천') : null, o.ok && o.split ? el('span', { class: 'metag gray' }, '휴무 떨어짐') : null, cur ? el('span', { class: 'metag' }, '지금 근무표') : null),
         rows,
-        el('span', { class: 'ofoot' }, '주말 근무: 일요일 ' + names(at(seq[0])) + ' / 토요일 ' + names(at(seq[6]))
+        el('span', { class: 'ofoot' }, '주말 근무: 토요일 ' + names(at(5)) + ' / 일요일 ' + names(at(6))
           + (!o.ok || o.split || o.follow ? '' : ' · 이 안 다음 주는 휴무가 떨어지는 안만 남습니다')),
         loose ? el('span', { class: 'onote' }, loose) : null,
         why ? el('span', { class: 'owhy' }, why) : null);
