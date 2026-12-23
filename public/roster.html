@@ -227,6 +227,8 @@ h1 em { font-style: normal; color: var(--green); }
 
 .wbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .wrange { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 아직 짜지 않은 주 */
+.week.open .tfix, .week.open .wsum { color: var(--ink-3); }
 .wsrc { font-size: 12px; color: var(--ink-3); }
 .wreset {
   border: 0; background: none; padding: 0; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ink-2);
@@ -620,13 +622,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         <div id="lv-list"></div>
       </section>
 
-      <section class="panel edit-only" aria-labelledby="pattern-h">
-        <h2 id="pattern-h">기본 근무표</h2>
-        <p class="sub" id="pattern-sub"></p>
-        <p class="sub" id="start-sub"></p>
-        <div class="tpanel" id="patterns"></div>
-      </section>
-
       <section class="panel edit-only" aria-labelledby="set-h">
         <h2 id="set-h">근무자와 기준</h2>
         <div class="field">
@@ -804,7 +799,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   const PIDS = ['am', 'pm', 'sw'];
   const ROLE = { am: '오전 고정', pm: '오후 고정', sw: '스위치' };
   const ALLOWED = { am: 'AO', pm: 'PO', sw: 'APO' };                   // 맡을 수 있는 근무: A 오전, P 오후, O 휴무
-  const SHIFT = { A: '오전', P: '오후', O: '휴무', L: '휴가' };
+  const SHIFT = { A: '오전', P: '오후', O: '휴무', L: '휴가', N: '미정' };                      // N = 아직 짜지 않은 주
   const KINDS = ['연차', '대체휴무', '병가', '경조', '기타'];   // 휴가 종류
   const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
@@ -1108,13 +1103,13 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       times: { A: '', P: '14:00~23:00' },
       allDay: WEEK_START,                               // 한 주가 시작하는 요일(월=0). 이름은 이전 버전과 맞춘 것
       note: '대청소',
-      pattern: Object.assign({}, patternOfKey(DEFAULT_KEY)),   // 기본 타입: 타입을 따로 넣지 않은 주가 따른다
+      pattern: Object.assign({}, patternOfKey(DEFAULT_KEY)),   // 이전 버전의 기본 근무표. 저장분을 옮길 때만 쓴다
       weeks: {},                                        // 주별 타입 { 월요일: '오전고정|오후고정|스위치' 근무 모양 }
       maxRun: 6,                                        // 연속 근무 한도(일). 0이면 확인하지 않는다
       startDate: '',                                    // 근무표 시작일. 이 날 전은 점검하지 않는다
       leaves: {},                                       // 휴가 { 날짜: { 사람: 종류 } }
       overrides: {},
-      auto: null,                                       // 자동 배정 { from: 시작 주 월요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따른다
+      auto: null,                                       // 자동 배정 { from: 시작 주 월요일, len: 몇 주마다, cycle: [근무 모양…] }. 따로 넣지 않은 주가 따르고, 없으면 그 주는 빈칸이다
       accounts: { am: '', pm: '', sw: '' },             // 근무자별 Google 계정 이메일. 본인이 열면 자기 근무가 먼저 보인다
       pairSoft: true,                                   // 휴무 이틀 연속은 지키면 좋은 기준이다. 떨어져도 규칙 위반으로 세지 않는다
       updated: '',                                      // 마지막으로 고친 시각(ISO)
@@ -1253,7 +1248,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     return out;
   }
 
-  /* 그 날짜가 속한 근무 주의 근무 모양. 따로 넣은 타입이 없으면 기본 타입 */
+  /* 그 날짜가 속한 근무 주의 근무 모양. 직접 고른 것, 자동 배정, 빈 주(OPEN) 순서 */
   /* 자동 배정이 그 주에 주는 근무 모양(없으면 null). 시작 주부터 len주씩 묶어 cycle을 차례로 돌린다 */
   function autoKey(st, date) {
     const a = st.auto;
@@ -1261,16 +1256,18 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     const n = Math.round((weekStartOf(date, st.allDay) - fromIso(a.from)) / (7 * 864e5));
     return n < 0 ? null : a.cycle[Math.floor(n / a.len) % a.cycle.length];
   }
+  /* 직접 고르지도 않았고 자동 배정도 없는 주는 비워 둔다. 짐작한 근무를 보이면 근무자가 확정으로 오해한다 */
+  const OPEN = { am: 'NNNNNNN', pm: 'NNNNNNN', sw: 'NNNNNNN' };
   function weekPattern(st, date) {
     const own = st.weeks[toIso(weekStartOf(date, st.allDay))];
     if (own) return patternOfKey(own);
     const auto = autoKey(st, date);
-    return auto ? patternOfKey(auto) : st.pattern;
+    return auto ? patternOfKey(auto) : OPEN;
   }
   function weekType(st, date) {
     const key = toIso(weekStartOf(date, st.allDay));
     const pattern = weekPattern(st, date);
-    return { key, own: !!st.weeks[key], auto: !st.weeks[key] && !!autoKey(st, date), pattern, type: typeOf(st.allDay, pattern) };
+    return { key, own: !!st.weeks[key], auto: !st.weeks[key] && !!autoKey(st, date), open: pattern === OPEN, pattern, type: typeOf(st.allDay, pattern) };
   }
 
   /* 그날 그 사람의 근무: 휴가면 'L', 날짜별 조정이 있으면 그것, 없으면 그 주의 타입 */
@@ -1281,8 +1278,10 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   }
   /* 휴가를 빼고 본 원래 근무 */
   function planAt(st, id, date) {
+    const pattern = weekPattern(st, date);
+    if (pattern === OPEN) return 'N';                      // 남아 있는 날짜 조정이 있어도 빈 주에는 보이지 않는다
     const o = st.overrides[toIso(date)];
-    return (o && o[id]) || weekPattern(st, date)[id][dowOf(date)];
+    return (o && o[id]) || pattern[id][dowOf(date)];
   }
 
   const isWork = (s) => s === 'A' || s === 'P';
@@ -1293,6 +1292,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     for (let w = 0; w < nWeeks; w++) {
       const first = addDays(start, w * 7);
       const days = WEEK.map((i) => addDays(first, i));
+      if (days.some((d) => PIDS.some((id) => get(id, d) === 'N'))) continue;   // 아직 짜지 않은 주
       for (const id of PIDS) {
         const n = days.filter((d) => get(id, d) !== 'O').length;
         if (n !== 5) issues.push({ rule: 'five', week: w, date: toIso(first), pid: id, n });
@@ -1349,7 +1349,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   /* 그 달 1일~말일의 사람별 집계 */
   function monthStats(get, y, m) {
     const out = {};
-    for (const id of PIDS) out[id] = { A: 0, P: 0, O: 0, L: 0, W: 0 };
+    for (const id of PIDS) out[id] = { A: 0, P: 0, O: 0, L: 0, N: 0, W: 0 };
     const last = new Date(y, m + 1, 0).getDate();
     for (let day = 1; day <= last; day++) {
       const d = new Date(y, m, day);
@@ -1449,7 +1449,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       if (f) {                                       // 근무자 화면: 내 근무만
         const s = get(f, d);
         const kind = (state.leaves[toIso(d)] || {})[f];
-        const text = s === 'L' ? '휴가' + (kind ? ' (' + kind + ')' : '') : s === 'O' ? '휴무' : SHIFT[s] + ' 근무' + (shiftTime(s) ? ' ' + shiftTime(s) : '');
+        const text = s === 'L' ? '휴가' + (kind ? ' (' + kind + ')' : '') : !isWork(s) ? SHIFT[s] : SHIFT[s] + ' 근무' + (shiftTime(s) ? ' ' + shiftTime(s) : '');
         const all = isWork(s) && PIDS.every((id) => isWork(get(id, d)));
         const note = state.note.trim();
         return el('article', { class: 'ncard ' + cls },
@@ -1457,8 +1457,11 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
           el('p', { class: 'myline' }, text),
           all ? el('p', { class: 'sub' }, '전원 근무일' + (note ? ' · ' + note : '')) : null);
       }
-      const by = { A: [], P: [], O: [], L: [] };
+      const by = { A: [], P: [], O: [], L: [], N: [] };
       for (const id of PIDS) by[get(id, d)].push(id);
+      if (by.N.length) return el('article', { class: 'ncard ' + cls },
+        el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(d))),
+        el('p', { class: 'sub' }, '아직 근무표를 짜지 않았습니다'));
       const lv = state.leaves[toIso(d)] || {};
       const row = (sh, ids) => [
         el('span', { class: 'nk' }, SHIFT[sh], shiftTime(sh) ? el('small', null, shiftTime(sh)) : null),
@@ -1476,7 +1479,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const s0 = get(me, today);
       if (isWork(s0)) line = '오늘은 ' + SHIFT[s0] + ' 근무입니다' + (shiftTime(s0) ? ' (' + shiftTime(s0) + ')' : '');
       else {
-        line = '오늘은 ' + SHIFT[s0] + '입니다';
+        line = s0 === 'N' ? '오늘 근무는 아직 정해지지 않았습니다' : '오늘은 ' + SHIFT[s0] + '입니다';
         for (let i = 1; i <= 30; i++) {
           const s = get(me, addDays(today, i));
           if (isWork(s)) { line += '. 다음 근무는 ' + dayLabel(addDays(today, i)) + ' ' + SHIFT[s]; break; }
@@ -1496,7 +1499,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         const d = addDays(today, i);
         const s = get(me, d);
         const lv = (state.leaves[toIso(d)] || {})[me];
-        const text = s === 'L' ? '휴가' + (lv ? ' (' + lv + ')' : '') : s === 'O' ? '휴무' : SHIFT[s] + (shiftTime(s) ? ' ' + shiftTime(s) : '');
+        const text = s === 'L' ? '휴가' + (lv ? ' (' + lv + ')' : '') : !isWork(s) ? SHIFT[s] : SHIFT[s] + (shiftTime(s) ? ' ' + shiftTime(s) : '');
         ul.append(el('li', { class: i === 0 ? 'is-today' : null },
           el('span', { class: 'md' }, dayLabel(d)), el('span', { class: 'ms' + (isWork(s) ? '' : ' off') }, text)));
       }
@@ -1516,8 +1519,11 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const s = stats[id];
       const named = !!(state.names[id] || '').trim();
       const offs = new Set();
-      for (let w = 0; w < range.weeks; w++) offs.add(offDays(weekType(state, addDays(range.start, w * 7)).pattern[id], state.allDay));
-      const rest = offs.size === 1 ? '매주 ' + [...offs][0] + ' 휴무' : '휴무 요일은 주마다 다름';
+      for (let w = 0; w < range.weeks; w++) {
+        const week = weekType(state, addDays(range.start, w * 7));
+        if (!week.open) offs.add(offDays(week.pattern[id], state.allDay));
+      }
+      const rest = !offs.size ? '근무표 미정' : offs.size === 1 ? '매주 ' + [...offs][0] + ' 휴무' : '휴무 요일은 주마다 다름';
       box.append(el('article', { class: 'person' },
         el('div', { class: 'who' },
           chip(id),
@@ -1547,18 +1553,19 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       // 주 머리줄: 기간, 타입 고르기, 점검 결과
       const bar = el('div', { class: 'wbar' }, el('span', { class: 'wrange' }, span));
       if (canEdit) {
-        const before = state.startDate && toIso(addDays(first, -1)) < state.startDate ? null : weekPattern(state, addDays(first, -7));
-        bar.append(week.type
+        bar.append(week.open ? el('span', { class: 'wsum' }, '아직 짜지 않은 주') : week.type
           ? el('span', { class: 'wsum' }, weekdayName(week.type.day) + ' 전원 근무 ', el('small', null, '그날 ' + SHIFT[week.type.duo] + ' 2명'))
           : el('span', { class: 'wsum' }, '직접 조정한 근무표'));
         bar.append(el('button', { type: 'button', class: 'wpick', 'data-week': week.key }, '근무표 고르기'));
         bar.append(week.own
-          ? el('button', { type: 'button', class: 'wreset', 'data-week': week.key }, autoKey(state, first) ? '자동 배정으로' : '기본 근무표로')
-          : el('span', { class: 'wsrc' }, week.auto ? '자동 배정' : '기본 근무표'));
+          ? el('button', { type: 'button', class: 'wreset', 'data-week': week.key }, autoKey(state, first) ? '자동 배정으로' : '비우기')
+          : week.auto ? el('span', { class: 'wsrc' }, '자동 배정') : '');
+      } else if (week.open) {
+        bar.append(el('span', { class: 'tfix' }, '근무표 준비 중'));
       } else if (week.type) {
         bar.append(el('span', { class: 'tfix' }, weekdayName(week.type.day) + ' 전원 근무 · 그날 ' + SHIFT[week.type.duo] + ' 2명'));
       }
-      if (canEdit) bar.append(el('span', { class: 'wstat', title: wIssues.map(issueText).join('\n') || null },
+      if (canEdit && !week.open) bar.append(el('span', { class: 'wstat', title: wIssues.map(issueText).join('\n') || null },
         wIssues.length
           ? el('span', { class: 'wk-bad' }, '확인 ' + wIssues.length + '건')
           : el('span', { class: 'wk-ok' }, '✓ 규칙 충족')));
@@ -1581,18 +1588,19 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         const dow = dowOf(d);
         const iso = toIso(d);
         const out = d.getMonth() !== view.m;
-        const by = { A: [], P: [], O: [], L: [] };
+        const by = { A: [], P: [], O: [], L: [], N: [] };
         for (const id of PIDS) by[get(id, d)].push(id);
+        const everyone = !week.open && by.O.length + by.L.length === 0;
         const lv = state.leaves[iso] || {};
         const dayIssues = wIssues.filter((x) => x.date === iso && x.rule !== 'five' && x.rule !== 'all');
         const o = state.overrides[iso];
-        const adjusted = !!o && PIDS.some((id) => o[id] && o[id] !== week.pattern[id][dow]);
+        const adjusted = !week.open && !!o && PIDS.some((id) => o[id] && o[id] !== week.pattern[id][dow]);
         const pre = !!state.startDate && iso < state.startDate;
         const cls = (base) => base + (out || pre ? ' out' : '') + (iso === todayIso ? ' today' : '');
         const said = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DOW[dow] + '요일';
         const head = el(canEdit ? 'button' : 'div', {
           class: cls('dhead'), type: canEdit ? 'button' : null, 'data-date': iso, 'data-d': i + 1,
-          'aria-label': canEdit ? said + ' 근무 조정' : null,
+          'aria-label': canEdit ? said + (week.open ? ' 근무표 고르기' : ' 근무 조정') : null,
           title: (canEdit && dayIssues.map(issueText).join('\n')) || null,
         },
           el('span', { class: 'dline' },
@@ -1601,20 +1609,20 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
           el('span', { class: 'tags' },
             pre ? el('span', { class: 'tag t-adj' }, '시작 전') : null,
             by.L.length ? el('span', { class: 'tag t-leave' }, '휴가') : null,
-            by.O.length + by.L.length === 0 ? el('span', { class: 'tag t-all' }, '전원 근무') : null,
-            by.O.length + by.L.length === 0 && note ? el('span', { class: 'tag t-all' }, note) : null,
+            everyone ? el('span', { class: 'tag t-all' }, '전원 근무') : null,
+            everyone && note ? el('span', { class: 'tag t-all' }, note) : null,
             adjusted ? el('span', { class: 'tag t-adj' }, '조정') : null,
             canEdit && dayIssues.length ? el('span', { class: 'tag t-warn' }, '확인 ' + dayIssues.length) : null));
         place(head, i + 2, 1);
         const body = (shiftCls, ids, ghost, empty) => el('div', { class: cls('cell ' + shiftCls), 'data-date': iso, 'data-d': i + 1 },
           ids.length ? ids.map((id) => chip(id, ghost)) : empty);
-        place(body('s-am', by.A, false, el('span', { class: 'gap' }, '근무자 없음')), i + 2, 2);
-        place(body('s-pm', by.P, false, el('span', { class: 'gap' }, '근무자 없음')), i + 2, 3);
+        place(body('s-am', by.A, false, week.open ? null : el('span', { class: 'gap' }, '근무자 없음')), i + 2, 2);
+        place(body('s-pm', by.P, false, week.open ? null : el('span', { class: 'gap' }, '근무자 없음')), i + 2, 3);
         const off = body('s-off', by.O, true, null);
         for (const id of by.L) off.append(el('span', { class: 'chip ghost leave p-' + id }, nameOf(id) + ' ' + lv[id]));
         place(off, i + 2, 4);
       }
-      board.append(el('section', { class: 'week', 'aria-label': span }, bar, grid));
+      board.append(el('section', { class: 'week' + (week.open ? ' open' : ''), 'aria-label': span }, bar, grid));
     }
   }
 
@@ -1657,35 +1665,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     }
   }
 
-  function renderPatterns() {
-    const anchor = state.allDay;
-    const order = fromAnchor(anchor);
-    const base = typeOf(anchor, state.pattern);
-    $('pattern-sub').textContent = '직접 고르지도 않고 자동 배정도 없는 주는 기본 근무표를 따릅니다.';
-    $('start-sub').textContent = '한 주는 월요일에 시작해 일요일에 끝나고, 전원 근무일은 월~금 중 하루입니다.';
-    const box = $('patterns');
-    box.textContent = '';
-
-    // 기본 타입: 고르기 + 미리 보기
-    const p = state.pattern;
-    const mini = el('div', { class: 'mini', 'aria-hidden': 'true' }, el('span', { class: 'mh' }), order.map((d) => el('span', { class: 'mh' }, DOW[d])));
-    for (const sh of ['A', 'P']) {
-      const band = sh === 'A' ? 'am' : 'pm';
-      mini.append(el('span', { class: 'ml ' + band }, SHIFT[sh]));
-      for (const d of order) {
-        mini.append(el('span', { class: 'mc ' + band }, PIDS.filter((id) => p[id][d] === sh).map((id) => el('i', { class: 'dot p-' + id }))));
-      }
-    }
-    const offs = el('div', { class: 'poff' });
-    for (const id of PIDS) {
-      offs.append(el('span', { class: 'pk' }, el('i', { class: 'dot p-' + id }), nameOf(id)), el('span', { class: 'pv' }, offDays(p[id], anchor) + ' 휴무'));
-    }
-    box.append(el('div', { class: 'tbase' },
-      el('p', { class: 'tcap' }, '기본 근무표', el('b', { id: 'base-code' }, base ? weekdayName(base.day) + ' 전원 근무' : '직접 지정')),
-      mini, offs,
-      el('div', { class: 'tpick' }, el('button', { type: 'button', class: 'wpick', 'data-week': 'base' }, '기본 근무표 바꾸기'))));
-  }
-
   function syncInputs() {
     const set = (id, v) => { const n = $(id); if (document.activeElement !== n && n.value !== v) n.value = v; };
     set('name-am', state.names.am);
@@ -1722,6 +1701,9 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     let ahead = 1;
     while (ahead <= 26 && keyAt(ahead) === cur) ahead++;
     const col = (title, from, to, pattern, src) => {
+      if (pattern === OPEN) return el('div', { class: 'as-col' },
+        el('p', { class: 'nhead' }, el('b', null, title), el('span', null, dayLabel(from) + (to ? ' ~ ' + dayLabel(to) : '부터'))),
+        el('p', { class: 'as-all' }, '아직 짜지 않았습니다'));
       const t = typeOf(state.allDay, pattern);
       const rows = el('div', { class: 'as-rows' });
       for (const id of (f ? [f] : PIDS)) rows.append(chip(id), el('span', null, offDays(pattern[id], state.allDay) + ' 휴무'));
@@ -1733,7 +1715,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         t ? el('p', { class: 'as-all' }, el('b', null, weekdayName(t.day) + ' 전원 근무'), ' · 그날 ' + SHIFT[t.duo] + ' 2명' + (note ? ' · ' + note : ''))
           : el('p', { class: 'as-all' }, '직접 조정한 근무표입니다'));
     };
-    const srcOf = (d) => { const w = weekType(state, d); return w.own ? '직접 고름' : w.auto ? '자동 배정' : '기본 근무표'; };
+    const srcOf = (d) => { const w = weekType(state, d); return w.own ? '직접 고름' : w.auto ? '자동 배정' : ''; };
     const cols = el('div', { class: 'as-cols' },
       col('지금 근무표', state.startDate && toIso(addDays(first, -back * 7)) < state.startDate ? fromIso(state.startDate) : addDays(first, -back * 7), ahead <= 26 ? addDays(first, ahead * 7 - 1) : null, weekPattern(state, first), srcOf(first)));
     if (ahead <= 26) {
@@ -1743,7 +1725,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       cols.append(col('다음 근무표', nextFirst, more <= 26 ? addDays(nextFirst, more * 7 - 1) : null, weekPattern(state, nextFirst), srcOf(nextFirst)));
     } else {
       cols.append(el('div', { class: 'as-col' }, el('p', { class: 'nhead' }, el('b', null, '다음 근무표')),
-        el('p', { class: 'as-all' }, '앞으로 6개월 동안 같은 근무표가 이어집니다.')));
+        el('p', { class: 'as-all' }, weekType(state, first).open ? '아직 짜지 않았습니다' : '앞으로 6개월 동안 같은 근무표가 이어집니다.')));
     }
     box.append(el('h2', { id: 'assign-h' }, f ? '내 배정 현황' : '배정 현황'), cols);
     if (f) return;
@@ -1755,7 +1737,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       box.append(el('p', { class: 'sub' }, '자동 배정: ' + md(fromIso(a.from)) + '부터 ' + (a.len === 1 ? '매주' : a.len + '주마다') + ' 쉬는 요일과 전원 근무 요일이 바뀌고, ' + total + '주에 한 바퀴 돕니다. '
         + '한 바퀴 동안 주말 근무는 ' + (same ? '세 사람 모두 ' + wk.am + '일로 같습니다.' : PIDS.map((id) => nameOf(id) + ' ' + wk[id] + '일').join(' · ') + '입니다.')));
     } else {
-      box.append(el('p', { class: 'sub' }, '직접 고른 주를 빼면 기본 근무표가 매주 이어집니다.'));
+      box.append(el('p', { class: 'sub' }, '아직 고르지 않은 주는 빈칸으로 보입니다.'));
     }
   }
   function renderAutoPanel() {
@@ -1922,7 +1904,6 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     renderPeople(range);
     renderBoard(range, issues);
     renderCheck(issues, softPairs);
-    renderPatterns();
     syncInputs();
     renderStatus();
   }
@@ -2067,7 +2048,10 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   /* ── 근무표 고르기 창 ── */
   const pickDlg = $('pick-dialog');
   const pick = { scope: '', len: 1, done: '', more: 0 };
-  const beforeOf = (first) => (state.startDate && toIso(addDays(first, -1)) < state.startDate ? null : weekPattern(state, addDays(first, -7)));
+  const beforeOf = (first) => {                       // 앞 주 근무 모양. 시작일 전이거나 아직 짜지 않았으면 null
+    const prev = addDays(first, -7);
+    return (state.startDate && toIso(addDays(first, -1)) < state.startDate) || weekType(state, prev).open ? null : weekPattern(state, prev);
+  };
   /* 그 주 앞 8주 동안의 사람별 주말 근무 일수(날짜별 조정과 휴가까지 반영한 실제 근무) */
   function weekendSoFar(first) {
     const out = { am: 0, pm: 0, sw: 0 };
@@ -2096,22 +2080,17 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   function renderPick() {
     const anchor = state.allDay;
     const seq = fromAnchor(anchor);
-    const base = pick.scope === 'base';
-    const first = base ? null : fromIso(pick.scope);
-    const len = base ? 2 : pick.len;
-    $('pick-title').textContent = base ? '기본 근무표 고르기' : dayLabel(first) + ' ~ ' + dayLabel(addDays(first, len * 7 - 1)) + ' 근무표';
-    $('pick-ctl').hidden = base;
-    $('pick-prev').hidden = base;
-    $('pick-next').hidden = base;
+    const first = fromIso(pick.scope);
+    const len = pick.len;
+    $('pick-title').textContent = dayLabel(first) + ' ~ ' + dayLabel(addDays(first, len * 7 - 1)) + ' 근무표';
     $('pick-len-1').checked = pick.len === 1;
     $('pick-len-2').checked = pick.len === 2;
-    const prev = base ? null : beforeOf(first);
-    const afterKey = base ? '' : state.weeks[toIso(addDays(first, len * 7))];
-    const opts = optionsFor({ anchor, prev, next: afterKey ? patternOfKey(afterKey) : null, len, maxRun: state.maxRun, sofar: base ? null : weekendSoFar(first) });
+    const prev = beforeOf(first);
+    const afterKey = state.weeks[toIso(addDays(first, len * 7))];
+    const opts = optionsFor({ anchor, prev, next: afterKey ? patternOfKey(afterKey) : null, len, maxRun: state.maxRun, sofar: weekendSoFar(first) });
     const good = opts.filter((o) => o.ok);
     const bad = opts.filter((o) => !o.ok);
-    const curKey = base ? patternKey(state.pattern)
-      : (len === 2 && patternKey(weekPattern(state, first)) !== patternKey(weekPattern(state, addDays(first, 7))) ? '' : patternKey(weekPattern(state, first)));
+    const curKey = (len === 2 && patternKey(weekPattern(state, first)) !== patternKey(weekPattern(state, addDays(first, 7))) ? '' : patternKey(weekPattern(state, first)));
     const msg = $('pick-msg');
     msg.textContent = '';
     if (pick.done) msg.append(el('p', { class: 'verdict ok' }, pick.done));
@@ -2121,7 +2100,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       ? '앞뒤 주와 이었을 때 규칙을 지키는 안이 없습니다. 앞 주 근무표를 먼저 바꾸거나, 아래에서 걸리는 내용을 보고 골라 주세요.'
       : '고를 수 있는 안 ' + good.length + '개입니다.' + (good.length > joined
         ? ' 휴무 이틀이 붙어 있는 안 ' + joined + '개를 위에 놓았고, 그 아래는 휴무가 덜 흩어진 순서입니다.' : ' 모두 휴무 이틀이 붙어 있습니다.')
-        + (base ? '' : ' 같은 조건이면 주말 근무가 고르게 돌아가는 안이 먼저입니다.');
+        + ' 같은 조건이면 주말 근무가 고르게 돌아가는 안이 먼저입니다.';
     const say = (x) => nameOf(x.pid) + (x.rule === 'rest' ? ' 오후 근무 다음 날 오전 근무' : x.rule === 'pair' ? ' 휴무가 하루만 떨어짐' : ' ' + x.n + '일 연속 근무');
     const names = (k) => PIDS.filter((id) => k[id] !== 'O').map(nameOf).join('·') || '없음';
     const card = (o, letter, rec) => {
@@ -2169,6 +2148,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
   function openDay(iso) {
     if (store.readOnly) return;
     const d = fromIso(iso);
+    if (weekType(state, d).open) { openPick(toIso(weekStartOf(d, state.allDay)), 1); return; }   // 빈 주는 날짜 하나가 아니라 주부터 짠다
     draft = { iso, st: {}, kind: {} };
     for (const id of PIDS) { draft.st[id] = statusAt(state, id, d); draft.kind[id] = (state.leaves[iso] || {})[id] || KINDS[0]; }
     renderDialog();
@@ -2237,8 +2217,9 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const d = new Date(view.y, view.m, day);
       if (day === 1 || dowOf(d) === state.allDay) {
         const type = weekType(state, d).type;
-        lines.push('[' + md(weekStartOf(d, state.allDay)) + ' 주' + (type ? ' · ' + DOW[type.day] + '요일 전원 근무' : '') + ']');
+        lines.push('[' + md(weekStartOf(d, state.allDay)) + ' 주' + (weekType(state, d).open ? ' · 미정' : type ? ' · ' + DOW[type.day] + '요일 전원 근무' : '') + ']');
       }
+      if (weekType(state, d).open) continue;
       const by = { A: [], P: [], O: [], L: [] };
       const lv = state.leaves[toIso(d)] || {};
       for (const id of PIDS) { const st = get(id, d); by[st].push(st === 'L' ? nameOf(id) + '(' + lv[id] + ')' : nameOf(id)); }
@@ -2289,7 +2270,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const t = e.target.closest('[data-date]');
       if (t) openDay(t.getAttribute('data-date'));
     };
-    // 근무표 고르기: 그 주(또는 기본 근무표)에 쓸 안을 창에서 고른다
+    // 근무표 고르기: 그 주에 쓸 안을 창에서 고른다
     const pickFrom = (e) => {
       const b = e.target.closest('.wpick');
       if (!b) return false;
@@ -2299,7 +2280,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     $('board').addEventListener('click', (e) => {
       if (pickFrom(e)) return;
       const reset = e.target.closest('.wreset');
-      if (reset) {                                  // 직접 고른 것을 빼고 자동 배정이나 기본 근무표로
+      if (reset) {                                  // 직접 고른 것을 빼고 자동 배정이나 빈칸으로
         const week = reset.getAttribute('data-week');
         commit((s) => { delete s.weeks[week]; });
         const again = $('board').querySelector('.wpick[data-week="' + week + '"]');
@@ -2308,14 +2289,12 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
         openFrom(e);
       }
     });
-    $('patterns').addEventListener('click', pickFrom);
     $('pick-open').addEventListener('click', () => openPick(toIso(nextOpenWeek()), 2));
     $('pick-x').addEventListener('click', () => closeDialog(pickDlg));
     $('pick-close').addEventListener('click', () => closeDialog(pickDlg));
     pickDlg.addEventListener('click', (e) => { if (e.target === pickDlg) closeDialog(pickDlg); });
     for (const n of [1, 2]) $('pick-len-' + n).addEventListener('change', () => { pick.len = n; pick.done = ''; pick.more = 0; renderPick(); });
     const shiftPick = (dir) => {
-      if (pick.scope === 'base') return;
       pick.scope = toIso(addDays(fromIso(pick.scope), dir * pick.len * 7));
       pick.done = '';
       pick.more = 0;
@@ -2328,22 +2307,16 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const b = e.target.closest('.ocard');
       if (!b) return;
       const key = b.getAttribute('data-key');
-      const base = pick.scope === 'base';
-      const first = base ? null : fromIso(pick.scope);
+      const first = fromIso(pick.scope);
       commit((s) => {
-        if (base) s.pattern = Object.assign({}, patternOfKey(key));
-        else for (let k = 0; k < pick.len; k++) s.weeks[toIso(addDays(first, k * 7))] = key;
+        for (let k = 0; k < pick.len; k++) s.weeks[toIso(addDays(first, k * 7))] = key;
       });
-      if (base) {
-        pick.done = '기본 근무표를 바꿨습니다';
-      } else {
-        const mid = addDays(first, 3);
-        if (mid.getFullYear() !== view.y || mid.getMonth() !== view.m) { view.y = mid.getFullYear(); view.m = mid.getMonth(); renderAll(); }
-        const after = addDays(first, pick.len * 7);
-        const loose = joinProblems(patternOfKey(key), weekPattern(state, after), state.allDay, state.maxRun).filter((x) => x.rule !== 'pair').length;
-        pick.done = dayLabel(first) + '부터 ' + pick.len + '주에 넣었습니다. '
-          + (loose ? '그다음 주(' + md(after) + '~)와는 아직 규칙이 맞지 않으니 ‘다음 기간’을 눌러 이어서 골라 주세요.' : '이어서 고르려면 ‘다음 기간’을 누르세요.');
-      }
+      const mid = addDays(first, 3);
+      if (mid.getFullYear() !== view.y || mid.getMonth() !== view.m) { view.y = mid.getFullYear(); view.m = mid.getMonth(); renderAll(); }
+      const after = addDays(first, pick.len * 7);
+      const loose = weekType(state, after).open ? 0 : joinProblems(patternOfKey(key), weekPattern(state, after), state.allDay, state.maxRun).filter((x) => x.rule !== 'pair').length;
+      pick.done = dayLabel(first) + '부터 ' + pick.len + '주에 넣었습니다. '
+        + (loose ? '그다음 주(' + md(after) + '~)와는 아직 규칙이 맞지 않으니 ‘다음 기간’을 눌러 이어서 골라 주세요.' : '이어서 고르려면 ‘다음 기간’을 누르세요.');
       renderPick();
       const again = $('pick-list').querySelector('.ocard.on');
       if (again) again.focus();
@@ -2402,7 +2375,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
       const start = weekStartOf(fromIso(from), state.allDay);
       const startIso = toIso(start);
       const len = Number($('auto-len').value);
-      const before = state.startDate && toIso(addDays(start, -1)) < state.startDate ? null : weekPattern(state, addDays(start, -7));
+      const before = beforeOf(start);
       // 9묶음이면 세 사람의 주말 근무가 똑같아지면서 끝이 처음으로 깨끗이 이어지는 순환이 나온다
       let plan = null;
       for (const soft of [false, true]) {
@@ -2441,7 +2414,7 @@ body.no-data .now, body.no-data .people, body.no-data .layout, body.no-data .hin
     $('auto-off').addEventListener('click', () => {
       commit((s) => { s.auto = null; });
       $('auto-out').textContent = '';
-      $('auto-out').append(el('p', { class: 'sub' }, '자동 배정을 껐습니다. 직접 고른 주가 아니면 기본 근무표를 따릅니다.'));
+      $('auto-out').append(el('p', { class: 'sub' }, '자동 배정을 껐습니다. 아직 고르지 않은 주는 빈칸으로 보입니다.'));
     });
 
     $('start-date').addEventListener('change', (e) => {
